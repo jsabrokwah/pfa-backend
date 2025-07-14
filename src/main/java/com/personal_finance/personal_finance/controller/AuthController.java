@@ -2,10 +2,7 @@ package com.personal_finance.personal_finance.controller;
 
 import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.AuthResponse;
-import com.personal_finance.personal_finance.dto.request.LogoutRequest;
-import com.personal_finance.personal_finance.dto.request.UserLoginRequest;
-import com.personal_finance.personal_finance.dto.request.UserRegistrationRequest;
-import com.personal_finance.personal_finance.dto.request.AdminRegistrationRequest;
+import com.personal_finance.personal_finance.dto.request.*;
 import com.personal_finance.personal_finance.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -54,6 +51,18 @@ public class AuthController {
             @Valid @RequestBody LogoutRequest refreshRequest) {
         AuthResponse authResponse = authService.refreshAccessToken(refreshRequest.refreshToken());
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Access token refreshed successfully!", authResponse));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.requestPasswordReset(request.email());
+        return ResponseEntity.ok(new ApiResponse<>(true, "If an account with that email exists, a password reset link has been sent."));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request.token(), request.newPassword(), request.confirmNewPassword());
+        return ResponseEntity.ok(new ApiResponse<>(true, "Password has been reset successfully. You can now log in with your new password."));
     }
 
 
