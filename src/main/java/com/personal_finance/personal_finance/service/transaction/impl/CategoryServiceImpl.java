@@ -5,16 +5,13 @@ import com.personal_finance.personal_finance.dto.transaction.response.CategoryRe
 import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Category;
-import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.exception.transaction.DuplicateResourceException;
 import com.personal_finance.personal_finance.mapper.transaction.CategoryMapper;
 import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.repository.transaction.CategoryRepository;
-import com.personal_finance.personal_finance.security.AuthUser;
+import com.personal_finance.personal_finance.security.AuthService;
 import com.personal_finance.personal_finance.service.transaction.CategoryService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -28,11 +25,12 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
+    private final AuthService authService;
 
     @Override
     public CustomApiResponse<CategoryResponse> createCategory(CategoryRequest requestBody) {
         String capitalizedCategoryName = capitalizeCategoryName(requestBody.name());
-        User user = getCurrentUser();
+        User user = authService.getCurrentUser();
         categoryExists(capitalizedCategoryName, user);
 
         Category category = Category.builder()
@@ -47,7 +45,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public CustomApiResponse<List<CategoryResponse>> getAllCategories() {
-        User currentUser = getCurrentUser();
+        User currentUser = authService.getCurrentUser();
         List<Category> systemCategories = categoryRepository.findByUserIsNull();
         List<Category> combinedCategories = new ArrayList<>(systemCategories);
 
@@ -66,22 +64,6 @@ public class CategoryServiceImpl implements CategoryService {
                 LocalDateTime.now()
         );
 
-    }
-
-
-
-    private User getCurrentUser() {
-
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
-            throw new IllegalStateException("No authenticated user found in the security context.");
-        }
-        AuthUser authUser = (AuthUser) authentication.getPrincipal();
-        String userEmail = authUser.getUsername();
-
-        return userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found in database with email: " + userEmail));
     }
 
     private String capitalizeCategoryName(String name) {
