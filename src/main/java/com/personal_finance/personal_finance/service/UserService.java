@@ -1,8 +1,11 @@
 package com.personal_finance.personal_finance.service;
 
-import com.personal_finance.personal_finance.dto.request.UserResponse;
+import com.personal_finance.personal_finance.dto.UserResponse;
 import com.personal_finance.personal_finance.dto.request.UserUpdateRequest;
 import com.personal_finance.personal_finance.entity.User;
+import com.personal_finance.personal_finance.exception.DuplicateEmailException;
+import com.personal_finance.personal_finance.exception.PasswordMismatchException;
+import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.UserMapper;
 import com.personal_finance.personal_finance.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +34,7 @@ public class UserService {
     }
     public User getUser(Long userId){
         return userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with ID: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId));
     }
 
     public UserResponse getUserById(Long userId) {
@@ -40,7 +43,7 @@ public class UserService {
     }
 
     public User getUserByEmail(String email) {
-        return userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+        return userRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
     }
 
     public List<UserResponse> getAllUsers() {
@@ -52,7 +55,7 @@ public class UserService {
     public UserResponse updateUserProfile(Long userId, UserUpdateRequest updateRequest) {
         User userToUpdate = getUser(userId);
         if (!userToUpdate.getEmail().equals(updateRequest.email()) && userRepository.existsByEmail(updateRequest.email())) {
-            throw new RuntimeException("Email already taken: " + updateRequest.email());
+            throw new DuplicateEmailException("Email already taken: " + updateRequest.email());
         }
 
         if (updateRequest.firstName() != null) userToUpdate.setFirstName(updateRequest.firstName());
@@ -70,7 +73,7 @@ public class UserService {
         User user = getUser(userId);
 
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-            throw new RuntimeException("Old password does not match.");
+            throw new PasswordMismatchException("Old password does not match.");
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -84,7 +87,7 @@ public class UserService {
     @Transactional
     public void deleteUser(Long userId) {
         if (!userRepository.existsById(userId)) {
-            throw new RuntimeException("User not found with ID: " + userId);
+            throw new ResourceNotFoundException("User not found with ID: " + userId);
         }
         userRepository.deleteById(userId);
         log.info("User with ID {} deleted successfully.", userId);

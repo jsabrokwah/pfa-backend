@@ -2,8 +2,8 @@ package com.personal_finance.personal_finance.controller;
 
 import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.AuthResponse;
+import com.personal_finance.personal_finance.dto.UserResponse;
 import com.personal_finance.personal_finance.dto.request.ChangePasswordRequest;
-import com.personal_finance.personal_finance.dto.request.UserResponse;
 import com.personal_finance.personal_finance.dto.request.UserUpdateRequest;
 import com.personal_finance.personal_finance.security.AuthUser;
 import com.personal_finance.personal_finance.service.UserService;

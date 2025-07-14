@@ -1,6 +1,6 @@
 package com.personal_finance.personal_finance.mapper;
 
-import com.personal_finance.personal_finance.dto.request.UserResponse;
+import com.personal_finance.personal_finance.dto.UserResponse;
 import com.personal_finance.personal_finance.entity.User;
 import org.springframework.stereotype.Component;
 

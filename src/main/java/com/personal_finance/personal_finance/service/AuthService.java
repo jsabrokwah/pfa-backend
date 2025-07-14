@@ -7,6 +7,9 @@ import com.personal_finance.personal_finance.dto.request.UserRegistrationRequest
 import com.personal_finance.personal_finance.entity.RefreshToken;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.enums.UserRole;
+import com.personal_finance.personal_finance.exception.DuplicateEmailException;
+import com.personal_finance.personal_finance.exception.InvalidRefreshTokenException;
+import com.personal_finance.personal_finance.exception.PasswordMismatchException;
 import com.personal_finance.personal_finance.repository.RefreshTokenRepository;
 import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.security.JwtUtils;
@@ -48,11 +51,11 @@ public class AuthService {
     @Transactional
     public AuthResponse registerNewUser(UserRegistrationRequest registrationRequest) {
         if (!registrationRequest.password().equals(registrationRequest.passwordConfirmation())) {
-            throw new RuntimeException("Passwords do not match");
+            throw new PasswordMismatchException("Passwords do not match");
         }
 
         if (userRepository.existsByEmail(registrationRequest.email())) {
-            throw new RuntimeException("Email already registered: " + registrationRequest.email());
+            throw new DuplicateEmailException("Email already registered: " + registrationRequest.email());
         }
 
         User newUser = User.builder()
@@ -61,7 +64,7 @@ public class AuthService {
                 .email(registrationRequest.email())
                 .password(passwordEncoder.encode(registrationRequest.password()))
                 .role(UserRole.USER)
-                .currentBalance(java.math.BigDecimal.ZERO) // Initialize balance
+                .currentBalance(java.math.BigDecimal.ZERO)
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .build();
@@ -74,7 +77,7 @@ public class AuthService {
         RefreshToken newRefreshToken = RefreshToken.builder()
                 .token(refreshToken)
                 .user(savedUser)
-                .expiryDate(jwtUtils.extractAllClaims(refreshToken).getExpiration().toInstant()) // Set expiry from JWT claims
+                .expiryDate(jwtUtils.extractAllClaims(refreshToken).getExpiration().toInstant())
                 .build();
         refreshTokenRepository.save(newRefreshToken);
 
@@ -84,11 +87,11 @@ public class AuthService {
     @Transactional
     public AuthResponse registerNewAdmin(AdminRegistrationRequest registrationRequest) {
         if (!registrationRequest.password().equals(registrationRequest.passwordConfirmation())) {
-            throw new RuntimeException("Passwords do not match");
+            throw new PasswordMismatchException("Passwords do not match");
         }
 
         if (userRepository.existsByEmail(registrationRequest.email())) {
-            throw new RuntimeException("Email already registered: " + registrationRequest.email());
+            throw new DuplicateEmailException("Email already registered: " + registrationRequest.email());
         }
 
         User newAdmin = User.builder()
@@ -172,7 +175,7 @@ public class AuthService {
         return refreshTokenRepository.findByToken(refreshTokenString)
                 .map(refreshToken -> {
                     if (refreshToken.getRevoked() || refreshToken.getExpiryDate().isBefore(Instant.now())) {
-                        throw new RuntimeException("Refresh token is expired or revoked.");
+                        throw new InvalidRefreshTokenException("Refresh token is expired or revoked.");
                     }
                     String username = jwtUtils.extractUsername(refreshTokenString);
                     User user = userRepository.findByEmail(username)
@@ -199,7 +202,7 @@ public class AuthService {
 
                     return new AuthResponse(newAccessToken, refreshTokenString, user.getId(), user.getEmail()); // Return new access token with existing refresh token
                 })
-                .orElseThrow(() -> new RuntimeException("Refresh token not found."));
+                .orElseThrow(() -> new InvalidRefreshTokenException("Refresh token not found."));
     }
 
 }

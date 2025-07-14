@@ -1,4 +1,4 @@
-package com.personal_finance.personal_finance.dto.request;
+package com.personal_finance.personal_finance.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

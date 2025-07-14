@@ -6,11 +6,11 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant; // Use Instant for better handling of timestamps (UTC)
+import java.time.Instant;
 
 @Entity
 @Table(name = "refresh_tokens", uniqueConstraints = {
-        @UniqueConstraint(columnNames = "token") // Ensure token itself is unique
+        @UniqueConstraint(columnNames = "token")
 })
 @Data
 @NoArgsConstructor
@@ -34,5 +34,5 @@ public class RefreshToken {
 
     @Column(nullable = false)
     @Builder.Default
-    private Boolean revoked = false; 
+    private Boolean revoked = false;
 }
