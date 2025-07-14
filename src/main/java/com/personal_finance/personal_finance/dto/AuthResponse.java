@@ -10,7 +10,6 @@ import lombok.NoArgsConstructor;
 public class AuthResponse {
     private String accessToken;
     private String refreshToken;
-    // Potentially user details if needed on login (e.g., username, user ID)
-     private Long userId;
-     private String username;
+    private Long userId;
+    private String username;
 }

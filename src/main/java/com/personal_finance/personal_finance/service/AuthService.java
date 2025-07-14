@@ -2,18 +2,28 @@ package com.personal_finance.personal_finance.service;
 
 import com.personal_finance.personal_finance.dto.AuthResponse;
 import com.personal_finance.personal_finance.dto.request.AdminRegistrationRequest;
+import com.personal_finance.personal_finance.dto.request.UserLoginRequest;
 import com.personal_finance.personal_finance.dto.request.UserRegistrationRequest;
+import com.personal_finance.personal_finance.entity.RefreshToken;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.enums.UserRole;
+import com.personal_finance.personal_finance.repository.RefreshTokenRepository;
 import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.security.JwtUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 
 @Slf4j
@@ -24,12 +34,14 @@ public class AuthService {
     private final JwtUtils jwtUtils;
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
-    public AuthService(AuthenticationManager authenticationManager, JwtUtils jwtUtils, PasswordEncoder passwordEncoder, UserRepository userRepository) {
+    public AuthService(AuthenticationManager authenticationManager, JwtUtils jwtUtils, PasswordEncoder passwordEncoder, UserRepository userRepository, RefreshTokenRepository refreshTokenRepository) {
         this.authenticationManager = authenticationManager;
         this.jwtUtils = jwtUtils;
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
 
@@ -57,8 +69,16 @@ public class AuthService {
         User savedUser = userRepository.save(newUser);
 
         String accessToken = jwtUtils.generateAccessToken(savedUser.getEmail());
+        String refreshToken = jwtUtils.generateRefreshToken(savedUser.getEmail());
 
-        return new AuthResponse(accessToken, null, savedUser.getId(), savedUser.getEmail());
+        RefreshToken newRefreshToken = RefreshToken.builder()
+                .token(refreshToken)
+                .user(savedUser)
+                .expiryDate(jwtUtils.extractAllClaims(refreshToken).getExpiration().toInstant()) // Set expiry from JWT claims
+                .build();
+        refreshTokenRepository.save(newRefreshToken);
+
+        return new AuthResponse(accessToken, refreshToken, savedUser.getId(), savedUser.getEmail());
     }
 
     @Transactional
@@ -89,4 +109,97 @@ public class AuthService {
 
         return new AuthResponse(accessToken, refreshTokenString, savedAdmin.getId(), savedAdmin.getEmail());
     }
+
+    @Transactional
+    public AuthResponse loginUser(UserLoginRequest loginRequest) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(loginRequest.email(), loginRequest.password())
+            );
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+
+            User user = userRepository.findByEmail(loginRequest.email())
+                    .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + loginRequest.email()));
+
+
+            String accessToken = jwtUtils.generateAccessToken(user.getEmail());
+            String refreshTokenString = jwtUtils.generateRefreshToken(user.getEmail());
+
+            Optional<RefreshToken> existingRefreshToken = refreshTokenRepository.findByUser(user);
+            RefreshToken savedRefreshToken;
+            if (existingRefreshToken.isPresent()) {
+                savedRefreshToken = existingRefreshToken.get();
+                savedRefreshToken.setToken(refreshTokenString);
+                savedRefreshToken.setExpiryDate(jwtUtils.extractAllClaims(refreshTokenString).getExpiration().toInstant());
+                savedRefreshToken.setRevoked(false);
+            } else {
+                savedRefreshToken = RefreshToken.builder()
+                        .token(refreshTokenString)
+                        .user(user)
+                        .expiryDate(jwtUtils.extractAllClaims(refreshTokenString).getExpiration().toInstant())
+                        .build();
+            }
+            refreshTokenRepository.save(savedRefreshToken);
+
+
+            return new AuthResponse(accessToken, refreshTokenString, user.getId(), user.getEmail());
+        } catch (AuthenticationException e) {
+            throw e;
+        }
+    }
+
+    @Transactional
+    public void logoutUser(String token, String refreshTokenValue) {
+        if (refreshTokenValue != null && !refreshTokenValue.isEmpty()) {
+            refreshTokenRepository.findByToken(refreshTokenValue).ifPresent(refreshToken -> {
+                refreshToken.setRevoked(true);
+                refreshTokenRepository.save(refreshToken);
+                log.info("Refresh token revoked for user: {}", refreshToken.getUser().getEmail());
+            });
+        }
+
+        if (token != null && !token.isEmpty()) {
+            jwtUtils.blacklistToken(token);
+            log.info("User logout initiated. Token blacklisted: {}", token);
+        } else {
+            log.warn("Logout initiated without a token provided in the Authorization header.");
+        }
+        log.info("User logout initiated. Refresh token (if provided) was revoked.");
+    }
+
+    @Transactional
+    public AuthResponse refreshAccessToken(String refreshTokenString) {
+        return refreshTokenRepository.findByToken(refreshTokenString)
+                .map(refreshToken -> {
+                    if (refreshToken.getRevoked() || refreshToken.getExpiryDate().isBefore(Instant.now())) {
+                        throw new RuntimeException("Refresh token is expired or revoked.");
+                    }
+                    String username = jwtUtils.extractUsername(refreshTokenString);
+                    User user = userRepository.findByEmail(username)
+                            .orElseThrow(() -> new UsernameNotFoundException("User not found from refresh token: " + username));
+
+                    // Generate a new access token
+                    String newAccessToken = jwtUtils.generateAccessToken(user.getEmail());
+
+                    // OPTIONAL: Implement Refresh Token Rotation (generate a new refresh token and invalidate the old one)
+                    // This enhances security by making refresh tokens single-use.
+                    // For now, we'll just return a new access token.
+                    // If you want rotation, uncomment and adjust the following:
+                    // refreshToken.setRevoked(true); // Invalidate old refresh token
+                    // refreshTokenRepository.save(refreshToken);
+                    // String newRefreshTokenString = jwtService.generateRefreshToken(user.getEmail());
+                    // RefreshToken newRefreshToken = RefreshToken.builder()
+                    //        .token(newRefreshTokenString)
+                    //        .user(user)
+                    //        .expiryDate(jwtService.extractAllClaims(newRefreshTokenString).getExpiration().toInstant())
+                    //        .build();
+                    // refreshTokenRepository.save(newRefreshToken);
+                    // return new AuthResponse(newAccessToken, newRefreshTokenString, user.getId(), user.getEmail());
+
+
+                    return new AuthResponse(newAccessToken, refreshTokenString, user.getId(), user.getEmail()); // Return new access token with existing refresh token
+                })
+                .orElseThrow(() -> new RuntimeException("Refresh token not found."));
+    }
+
 }

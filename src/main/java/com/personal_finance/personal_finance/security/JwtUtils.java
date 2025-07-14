@@ -9,9 +9,12 @@ import io.jsonwebtoken.security.Keys;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 
 
@@ -31,6 +34,13 @@ public class JwtUtils {
     private long jwtRefreshExpirationMs;
 
 
+    private final TokenBlacklistService tokenBlacklistService;
+    private final RedisTemplate<String, String> redisTemplate;
+
+    public JwtUtils(TokenBlacklistService tokenBlacklistService, RedisTemplate<String, String> redisTemplate) {
+        this.tokenBlacklistService = tokenBlacklistService;
+        this.redisTemplate = redisTemplate;
+    }
 
     private SecretKey getKey() {
         byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
@@ -94,6 +104,28 @@ public class JwtUtils {
      * @throws JwtException if the token is invalid (malformed, expired, bad signature etc.)
      */
     public String validateToken(String token) {
+        if (tokenBlacklistService.isBlacklisted(token)) {
+            log.warn("Attempt to use blacklisted token.");
+            throw new JwtException("Token is blacklisted");
+        }
         return extractUsername(token);
+    }
+
+    /**
+     * Adds the token to the blacklist with its expiration.
+     * @param token The JWT string to blacklist.
+     */
+    public void blacklistToken(String token) {
+        if (token != null && !token.isEmpty()) {
+            try {
+                Date expiration = extractExpiration(token);
+                tokenBlacklistService.blacklistToken(token, expiration);
+                log.info("Token blacklisted successfully. Token: {}", token);
+            } catch (JwtException e) {
+                log.error("Failed to extract expiration from token for blacklisting: {}. Token might be invalid or expired: {}", e.getMessage(), token);
+            } catch (Exception e) {
+                log.error("An unexpected error occurred during token blacklisting: {}", e.getMessage());
+            }
+        }
     }
 }

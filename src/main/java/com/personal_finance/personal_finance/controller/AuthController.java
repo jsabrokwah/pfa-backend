@@ -2,6 +2,8 @@ package com.personal_finance.personal_finance.controller;
 
 import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.AuthResponse;
+import com.personal_finance.personal_finance.dto.request.LogoutRequest;
+import com.personal_finance.personal_finance.dto.request.UserLoginRequest;
 import com.personal_finance.personal_finance.dto.request.UserRegistrationRequest;
 import com.personal_finance.personal_finance.dto.request.AdminRegistrationRequest;
 import com.personal_finance.personal_finance.service.AuthService;
@@ -31,5 +33,28 @@ public class AuthController {
         AuthResponse authResponse = authService.registerNewAdmin(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Admin registered successfully!", authResponse));
     }
+
+
+    @PostMapping("/login")
+    public ResponseEntity<ApiResponse<AuthResponse>> loginUser(@Valid @RequestBody UserLoginRequest request) {
+        AuthResponse authResponse = authService.loginUser(request);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Login successful", authResponse));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logoutUser(@RequestHeader(value = "Authorization", required = false) String authHeader,
+                                                        @Valid @RequestBody LogoutRequest logoutRequest) {
+        String accessToken = (authHeader != null && authHeader.startsWith("Bearer ")) ? authHeader.substring(7) : null;
+        authService.logoutUser(accessToken, logoutRequest.refreshToken());
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Logged out successfully."));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse<AuthResponse>> refreshAccessToken(
+            @Valid @RequestBody LogoutRequest refreshRequest) {
+        AuthResponse authResponse = authService.refreshAccessToken(refreshRequest.refreshToken());
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Access token refreshed successfully!", authResponse));
+    }
+
 
 }
