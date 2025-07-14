@@ -9,7 +9,7 @@ import com.personal_finance.personal_finance.exception.transaction.DuplicateReso
 import com.personal_finance.personal_finance.mapper.transaction.CategoryMapper;
 import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.repository.transaction.CategoryRepository;
-import com.personal_finance.personal_finance.security.AuthService;
+import com.personal_finance.personal_finance.security.UserAuthHelperService;
 import com.personal_finance.personal_finance.service.transaction.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,8 +24,7 @@ import java.util.stream.Collectors;
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
-    private final UserRepository userRepository;
-    private final AuthService authService;
+    private final UserAuthHelperService authService;
 
     @Override
     public CustomApiResponse<CategoryResponse> createCategory(CategoryRequest requestBody) {
