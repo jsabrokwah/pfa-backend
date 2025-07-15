@@ -63,8 +63,8 @@ public class AuthService {
             throw new PasswordMismatchException("Passwords do not match");
         }
 
-        if (userRepository.existsByEmail(registrationRequest.email())) {
-            throw new DuplicateEmailException("Email already registered: " + registrationRequest.email());
+        if (userRepository.existsByEmail(registrationRequest.email().toLowerCase())) {
+            throw new DuplicateEmailException("Email already registered: " + registrationRequest.email().toLowerCase());
         }
 
         String[] fullName = registrationRequest.fullName().split(" ");
@@ -72,7 +72,7 @@ public class AuthService {
         User newUser = User.builder()
                 .firstName(fullName[0])
                 .lastName(fullName[1])
-                .email(registrationRequest.email())
+                .email(registrationRequest.email().toLowerCase())
                 .password(passwordEncoder.encode(registrationRequest.password()))
                 .role(UserRole.USER)
                 .currentBalance(java.math.BigDecimal.ZERO)
@@ -111,7 +111,7 @@ public class AuthService {
         User newAdmin = User.builder()
                 .firstName(fullName[0])
                 .lastName(fullName[1])
-                .email(registrationRequest.email())
+                .email(registrationRequest.email().toLowerCase())
                 .password(passwordEncoder.encode(registrationRequest.password()))
                 .role(UserRole.ADMIN)
                 .currentBalance(java.math.BigDecimal.ZERO)
@@ -131,11 +131,11 @@ public class AuthService {
     public AuthResponse loginUser(UserLoginRequest loginRequest) {
         try {
             Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(loginRequest.email(), loginRequest.password())
+                    new UsernamePasswordAuthenticationToken(loginRequest.email().toLowerCase(), loginRequest.password())
             );
             SecurityContextHolder.getContext().setAuthentication(authentication);
 
-            User user = userRepository.findByEmail(loginRequest.email())
+            User user = userRepository.findByEmail(loginRequest.email().toLowerCase())
                     .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + loginRequest.email()));
 
 
@@ -221,7 +221,7 @@ public class AuthService {
 
     @Transactional
     public void requestPasswordReset(String email) {
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmail(email.toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
 
         Optional<PasswordResetToken> existingTokenOptional = passwordResetTokenRepository.findByUser(user);
