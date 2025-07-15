@@ -35,14 +35,14 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest categoryRequest) {
+    public ResponseEntity<?> updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest categoryRequest) {
         categoryService.updateCategory(id, categoryRequest);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Category updated successfully", null));
     }
 
     @DeleteMapping("/{id}")
-    public void deleteCategory(@PathVariable Long id) {
+    public ResponseEntity<?> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
-        ResponseEntity.status(HttpStatus.NO_CONTENT).body(new ApiResponse<>(true, "Category deleted successfully", null));
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(new ApiResponse<>(true, "Category deleted successfully", null));
     }
 }

@@ -7,6 +7,7 @@ import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.exception.transaction.DuplicateResourceException;
+import com.personal_finance.personal_finance.exception.transaction.ForbiddenActionException;
 import com.personal_finance.personal_finance.mapper.CategoryMapper;
 import com.personal_finance.personal_finance.repository.CategoryRepository;
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
@@ -61,14 +62,28 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public void updateCategory(Long id, CategoryRequest categoryRequest) {
-        Category oldCategory = getCategoryById(id);
+        User currentUser = authService.getCurrentUser();
+        Category oldCategory = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + id));
+
+        if (oldCategory.getUser() == null || !oldCategory.getUser().getId().equals(currentUser.getId())) {
+            throw new ForbiddenActionException("You are not authorized to update this category.");
+        }
         oldCategory.setName(categoryRequest.name());
         categoryRepository.save(oldCategory);
     }
 
     @Override
     public void deleteCategory(Long id) {
-        Category category = getCategoryById(id);
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + id));
+
+        User currentUser = authService.getCurrentUser();
+
+        if (category.getUser() == null || !category.getUser().getId().equals(currentUser.getId())) {
+            throw new ForbiddenActionException("You are not authorized to delete this category.");
+        }
+
         categoryRepository.delete(category);
     }
 
@@ -89,6 +104,6 @@ public class CategoryServiceImpl implements CategoryService {
         if (name == null || name.isEmpty()) {
             return name;
         }
-        return name.substring(0, 1).toUpperCase() + name.substring(1);
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1).toLowerCase();
     }
 }
