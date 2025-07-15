@@ -1,0 +1,23 @@
+package com.personal_finance.personal_finance.mapper.transaction;
+
+import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
+import com.personal_finance.personal_finance.entity.transaction.Transaction;
+
+public class TransactionMapper {
+    public static TransactionResponse toResponse(Transaction transaction) {
+        if (transaction == null) {
+            return null;
+        }
+        return new TransactionResponse(
+                transaction.getId(),
+                transaction.getUser().getId(),
+                transaction.getRecipientSender(),
+                transaction.getAmount(),
+                transaction.getType(),
+                transaction.getCategory().getName(),
+                transaction.getTransactionDate(),
+                transaction.isRecurring(),
+                transaction.getTransactionImage()
+        );
+    }
+}
