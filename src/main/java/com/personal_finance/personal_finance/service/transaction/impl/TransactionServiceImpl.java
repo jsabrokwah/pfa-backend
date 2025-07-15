@@ -1,7 +1,9 @@
 package com.personal_finance.personal_finance.service.transaction.impl;
 
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
+import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
+import com.personal_finance.personal_finance.dto.transaction.response.TransactionDataResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
@@ -23,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -75,17 +78,6 @@ public class TransactionServiceImpl implements TransactionService {
         return CustomApiResponse.success(response);
     }
 
-
-    /**
-     * Retrieves a paginated and sortable list of transactions for the currently authenticated user,
-     * with optional filtering.
-     *
-     * @param transactionType Optional. The type of transaction to filter by.
-     * @param categoryIds Optional. A list of category IDs to filter by.
-     * @param searchKeyword Optional. A keyword to search in recipient/sender name.
-     * @param pageable Pagination and sorting information.
-     * @return A Page of TransactionResponseDto.
-     */
     @Override
     public Page<TransactionResponse> getTransactions(
             TransactionType transactionType,
@@ -108,6 +100,121 @@ public class TransactionServiceImpl implements TransactionService {
         return transactionsPage.map(TransactionMapper::toResponse);
     }
 
+    @Override
+    public TransactionResponse getUserTransactionById(Long transactionId) {
+        User currentUser = userAuthHelperService.getCurrentUser();
+        Transaction transaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+        return TransactionMapper.toResponse(transaction);
+    }
+
+    @Override
+    public CustomApiResponse<TransactionResponse> updateTransaction(Long transactionId, TransactionUpdateRequest updateRequest) {
+        User currentUser = userAuthHelperService.getCurrentUser();
+        Transaction existingTransaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+
+        if (updateRequest.recipientSender() != null) {
+            existingTransaction.setRecipientSender(updateRequest.recipientSender());
+        }
+
+        if (updateRequest.transactionType() != null) {
+            existingTransaction.setType(updateRequest.transactionType());
+        }
+
+        if (updateRequest.categoryId() != null) {
+            Category newCategory = categoryRepository.findByUserAndId(currentUser, updateRequest.categoryId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + updateRequest.categoryId()));
+            existingTransaction.setCategory(newCategory);
+        }
+
+        if (updateRequest.amount() != null) {
+            existingTransaction.setAmount(updateRequest.amount());
+        }
+
+        if (updateRequest.transactionDate() != null) {
+            existingTransaction.setTransactionDate(updateRequest.transactionDate());
+        }
+
+
+        if (updateRequest.removeExistingImage() != null && updateRequest.removeExistingImage()) {
+            deleteImage(existingTransaction.getTransactionImage());
+            existingTransaction.setTransactionImage(null);
+        }
+
+        if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
+            deleteImage(existingTransaction.getTransactionImage());
+            try {
+                String newImageUrl = storeImage(updateRequest.transactionImageFile());
+                existingTransaction.setTransactionImage(newImageUrl);
+            } catch (IOException e) {
+                throw new RuntimeException("Failed to store new transaction image: " + e.getMessage(), e);
+            }
+        }
+
+        if (updateRequest.isRecurring() != null) {
+            existingTransaction.setRecurring(updateRequest.isRecurring());
+        }
+
+        if (existingTransaction.isRecurring()) {
+            if (updateRequest.frequency() != null) {
+                existingTransaction.setFrequency(updateRequest.frequency());
+            }
+            if (updateRequest.endDate() != null) {
+                existingTransaction.setEndDate(updateRequest.endDate());
+            }
+        } else {
+            if (updateRequest.isRecurring() != null && !updateRequest.isRecurring()) {
+                existingTransaction.setFrequency(null);
+                existingTransaction.setEndDate(null);
+            }
+            if (updateRequest.frequency() != null) {
+                existingTransaction.setFrequency(null);
+            }
+            if (updateRequest.endDate() != null) {
+                existingTransaction.setEndDate(null);
+            }
+        }
+
+        Transaction updatedTransaction = transactionRepository.save(existingTransaction);
+        TransactionResponse responseDto = TransactionMapper.toResponse(updatedTransaction);
+        return CustomApiResponse.success(responseDto);
+    }
+
+    @Override
+    public void deleteTransaction(Long transactionId) {
+        User currentUser = userAuthHelperService.getCurrentUser();
+        Transaction transaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+
+        if (transaction.getTransactionImage() != null) {
+            try {
+                 deleteImage(transaction.getTransactionImage());
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to delete transaction image: " + e.getMessage(), e);
+            }
+        }
+
+        transactionRepository.delete(transaction);
+    }
+
+    @Override
+    public TransactionDataResponse getTransactionData() {
+        User currentUser = userAuthHelperService.getCurrentUser();
+
+        BigDecimal totalIncome = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.INCOME);
+
+        BigDecimal totalExpense = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.EXPENSE);
+
+        BigDecimal balance = totalIncome.subtract(totalExpense);
+
+        return new TransactionDataResponse(
+                balance,
+                totalIncome,
+                totalExpense
+        );
+    }
+
 
     private String storeImage(MultipartFile file) throws IOException {
 
@@ -121,5 +228,21 @@ public class TransactionServiceImpl implements TransactionService {
 
 
         return "/" + Paths.get(uploadDir).getFileName().toString() + "/" + fileName;
+    }
+
+    private void deleteImage(String imageUrl) {
+        if (imageUrl != null && !imageUrl.isEmpty()) {
+            try {
+                Path uploadDirectoryPath = Paths.get(uploadDir).toAbsolutePath().normalize();
+                String fileName = Paths.get(imageUrl).getFileName().toString();
+                Path filePath = uploadDirectoryPath.resolve(fileName);
+
+                if (Files.exists(filePath)) {
+                    Files.delete(filePath);
+                }
+            } catch (IOException e) {
+                System.err.println("Failed to delete old image file: " + imageUrl + " - " + e.getMessage());
+            }
+        }
     }
 }

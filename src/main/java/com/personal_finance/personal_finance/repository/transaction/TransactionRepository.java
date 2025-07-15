@@ -1,8 +1,18 @@
 package com.personal_finance.personal_finance.repository.transaction;
 
+import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
+import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+
+import java.math.BigDecimal;
+import java.util.Optional;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long>, JpaSpecificationExecutor<Transaction> {
+    Optional<Transaction> findByIdAndUser(Long transactionId, User currentUser);
+
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.user = :user AND t.type = :type")
+    BigDecimal sumAmountByUserAndType(User user, TransactionType type);
 }
