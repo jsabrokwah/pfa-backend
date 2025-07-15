@@ -4,6 +4,7 @@ import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
+import com.personal_finance.personal_finance.dto.transaction.response.TransactionDataResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.service.transaction.TransactionService;
@@ -82,5 +83,11 @@ public class TransactionController {
     public ResponseEntity<ApiResponse<Void>> deleteTransaction(@PathVariable Long id) {
         transactionService.deleteTransaction(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).body(new ApiResponse<>(true, "Transaction deleted successfully", null));
+    }
+
+    @GetMapping("/data")
+    public ResponseEntity<ApiResponse<TransactionDataResponse>> getTransactionData() {
+        TransactionDataResponse transactionData = transactionService.getTransactionData();
+        return ResponseEntity.ok(new ApiResponse<>(true, "Transaction data retrieved successfully", transactionData));
     }
 }

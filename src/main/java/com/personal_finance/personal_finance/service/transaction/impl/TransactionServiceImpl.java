@@ -3,6 +3,7 @@ package com.personal_finance.personal_finance.service.transaction.impl;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
+import com.personal_finance.personal_finance.dto.transaction.response.TransactionDataResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
@@ -24,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -136,12 +138,12 @@ public class TransactionServiceImpl implements TransactionService {
 
 
         if (updateRequest.removeExistingImage() != null && updateRequest.removeExistingImage()) {
-//            deleteImage(existingTransaction.getTransactionImage());
+            deleteImage(existingTransaction.getTransactionImage());
             existingTransaction.setTransactionImage(null);
         }
 
         if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
-//            deleteImage(existingTransaction.getTransactionImage());
+            deleteImage(existingTransaction.getTransactionImage());
             try {
                 String newImageUrl = storeImage(updateRequest.transactionImageFile());
                 existingTransaction.setTransactionImage(newImageUrl);
@@ -194,6 +196,23 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         transactionRepository.delete(transaction);
+    }
+
+    @Override
+    public TransactionDataResponse getTransactionData() {
+        User currentUser = userAuthHelperService.getCurrentUser();
+
+        BigDecimal totalIncome = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.INCOME);
+
+        BigDecimal totalExpense = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.EXPENSE);
+
+        BigDecimal balance = totalIncome.subtract(totalExpense);
+
+        return new TransactionDataResponse(
+                balance,
+                totalIncome,
+                totalExpense
+        );
     }
 
 
