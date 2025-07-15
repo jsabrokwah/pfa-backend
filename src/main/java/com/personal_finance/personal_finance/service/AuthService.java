@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -66,9 +67,11 @@ public class AuthService {
             throw new DuplicateEmailException("Email already registered: " + registrationRequest.email());
         }
 
+        String[] fullName = registrationRequest.fullName().split(" ");
+
         User newUser = User.builder()
-                .firstName(registrationRequest.firstName())
-                .lastName(registrationRequest.lastName())
+                .firstName(fullName[0])
+                .lastName(fullName[1])
                 .email(registrationRequest.email())
                 .password(passwordEncoder.encode(registrationRequest.password()))
                 .role(UserRole.USER)
@@ -102,9 +105,12 @@ public class AuthService {
             throw new DuplicateEmailException("Email already registered: " + registrationRequest.email());
         }
 
+        String[] fullName = registrationRequest.fullName().split(" ");
+
+
         User newAdmin = User.builder()
-                .firstName(registrationRequest.email())
-                .lastName(registrationRequest.lastName())
+                .firstName(fullName[0])
+                .lastName(fullName[1])
                 .email(registrationRequest.email())
                 .password(passwordEncoder.encode(registrationRequest.password()))
                 .role(UserRole.ADMIN)

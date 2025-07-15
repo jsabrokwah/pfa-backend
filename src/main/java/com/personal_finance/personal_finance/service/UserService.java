@@ -61,8 +61,9 @@ public class UserService {
             throw new DuplicateEmailException("Email already taken: " + updateRequest.email());
         }
 
-        if (updateRequest.firstName() != null) userToUpdate.setFirstName(updateRequest.firstName());
-        if (updateRequest.lastName() != null) userToUpdate.setLastName(updateRequest.lastName());
+        String[] fullName = updateRequest.fullName().split(" ");
+        if (fullName[0] != null) userToUpdate.setFirstName(fullName[0]);
+        if (fullName[1] != null) userToUpdate.setLastName(fullName[1]);
         if (updateRequest.email() != null) userToUpdate.setEmail(updateRequest.email());
         userToUpdate.setUpdatedAt(LocalDateTime.now());
 
