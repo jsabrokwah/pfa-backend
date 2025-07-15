@@ -1,6 +1,7 @@
 package com.personal_finance.personal_finance.entity.transaction;
 
 
+import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.enums.transaction.TransactionFrequency;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
@@ -10,7 +11,6 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "transactions")

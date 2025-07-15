@@ -6,7 +6,7 @@ import com.personal_finance.personal_finance.dto.BudgetResponse;
 import com.personal_finance.personal_finance.entity.Budget;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.ColorTag;
-import com.personal_finance.personal_finance.exceptions.ResourceNotFound;
+import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.BudgetMapper;
 import com.personal_finance.personal_finance.repository.BudgetRepository;
 import jakarta.transaction.Transactional;
@@ -30,7 +30,7 @@ public class BudgetServiceImpl implements BudgetService {
 
     public Budget getBudgetById(Long id) {
         return budgetRepository.findById(id)
-                .orElseThrow(()-> new ResourceNotFound("Budget not found"));
+                .orElseThrow(()-> new ResourceNotFoundException("Budget not found"));
     }
 
     @Override

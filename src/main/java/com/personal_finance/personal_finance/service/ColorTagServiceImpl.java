@@ -4,7 +4,7 @@ package com.personal_finance.personal_finance.service;
 import com.personal_finance.personal_finance.dto.request.ColorTagRequest;
 import com.personal_finance.personal_finance.dto.ColorTagResponse;
 import com.personal_finance.personal_finance.entity.ColorTag;
-import com.personal_finance.personal_finance.exceptions.ResourceNotFound;
+import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.ColorTagMapper;
 import com.personal_finance.personal_finance.repository.ColorTagRepository;
 import org.springframework.stereotype.Service;
@@ -25,7 +25,7 @@ public class ColorTagServiceImpl implements ColorTagService {
     @Override
     public ColorTag getColorTagById(Long id) {
         return colorTagRepository.findColorTagById(id)
-                .orElseThrow(()-> new ResourceNotFound("ColorTag Not Found"));
+                .orElseThrow(()-> new ResourceNotFoundException("ColorTag Not Found"));
     }
 
     @Override
