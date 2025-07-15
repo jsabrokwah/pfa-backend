@@ -1,10 +1,12 @@
 package com.personal_finance.personal_finance.controller;
 
 
+import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.request.BudgetRequest;
 import com.personal_finance.personal_finance.dto.BudgetResponse;
 import com.personal_finance.personal_finance.service.BudgetService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,22 +23,29 @@ public class BudgetController {
     }
 
     @GetMapping
-    public ResponseEntity<List<BudgetResponse>> getBudgets() {
-        return ResponseEntity.ok(budgetService.getAllBudgets());
+    public ResponseEntity<ApiResponse<List<BudgetResponse>>>  getBudgets() {
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(
+                true,
+                "Budget retrieval successfull",
+                budgetService.getAllBudgets()
+        ));
     }
 
     @PostMapping
-    public void createBudget(@RequestBody BudgetRequest budgetRequest) {
+    public ResponseEntity<ApiResponse<Void>> createBudget(@RequestBody BudgetRequest budgetRequest) {
        budgetService.createBudget(budgetRequest);
+       return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Budget created successfully"));
     }
 
     @PutMapping("/{id}")
-    public void updateBudget(@PathVariable Long id, @Valid @RequestBody BudgetRequest budgetRequest) {
+    public ResponseEntity<ApiResponse<Void>> updateBudget(@PathVariable Long id, @Valid @RequestBody BudgetRequest budgetRequest) {
         budgetService.updateBudget(id, budgetRequest);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Budget updated successfully"));
     }
 
     @DeleteMapping("/{id}")
-    public void deleteBudget(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> deleteBudget(@PathVariable Long id) {
         budgetService.deleteBudget(id);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Budget deleted successfully"));
     }
 }
