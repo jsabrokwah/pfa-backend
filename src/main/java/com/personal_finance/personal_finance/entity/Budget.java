@@ -29,6 +29,10 @@ public class Budget {
     @ManyToOne(optional = false)
     private ColorTag colorTag;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
     @Column(nullable = false)
     private LocalDate createdAt;
 
