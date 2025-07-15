@@ -7,6 +7,7 @@ import com.personal_finance.personal_finance.exception.DuplicateEmailException;
 import com.personal_finance.personal_finance.exception.PasswordMismatchException;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.UserMapper;
+import com.personal_finance.personal_finance.repository.RefreshTokenRepository;
 import com.personal_finance.personal_finance.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,11 +27,13 @@ public class UserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenRepository refreshTokenRepository;
 
-    public UserService(UserRepository userRepository, UserMapper userMapper, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, UserMapper userMapper, PasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
     public User getUser(Long userId){
         return userRepository.findById(userId)
@@ -89,6 +92,9 @@ public class UserService {
         if (!userRepository.existsById(userId)) {
             throw new ResourceNotFoundException("User not found with ID: " + userId);
         }
+
+        User user = getUser(userId);
+        refreshTokenRepository.deleteByUser(user); // Assuming you have a method like this in your RefreshTokenRepository
         userRepository.deleteById(userId);
         log.info("User with ID {} deleted successfully.", userId);
     }
