@@ -1,7 +1,7 @@
-package com.personal_finance.personal_finance.mappers;
+package com.personal_finance.personal_finance.mapper;
 
 import com.personal_finance.personal_finance.dto.ColorTagResponse;
-import com.personal_finance.personal_finance.entities.ColorTag;
+import com.personal_finance.personal_finance.entity.ColorTag;
 
 public class ColorTagMapper {
 

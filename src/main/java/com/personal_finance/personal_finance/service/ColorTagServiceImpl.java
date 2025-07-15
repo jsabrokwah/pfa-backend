@@ -1,13 +1,12 @@
-package com.personal_finance.personal_finance.services.impl;
+package com.personal_finance.personal_finance.service;
 
 
-import com.personal_finance.personal_finance.dto.ColorTagRequest;
+import com.personal_finance.personal_finance.dto.request.ColorTagRequest;
 import com.personal_finance.personal_finance.dto.ColorTagResponse;
-import com.personal_finance.personal_finance.entities.ColorTag;
+import com.personal_finance.personal_finance.entity.ColorTag;
 import com.personal_finance.personal_finance.exceptions.ResourceNotFound;
-import com.personal_finance.personal_finance.mappers.ColorTagMapper;
-import com.personal_finance.personal_finance.repositories.ColorTagRepository;
-import com.personal_finance.personal_finance.services.ColorTagService;
+import com.personal_finance.personal_finance.mapper.ColorTagMapper;
+import com.personal_finance.personal_finance.repository.ColorTagRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

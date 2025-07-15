@@ -1,13 +1,12 @@
-package com.personal_finance.personal_finance.services.impl;
+package com.personal_finance.personal_finance.service;
 
 
-import com.personal_finance.personal_finance.dto.CategoryRequest;
+import com.personal_finance.personal_finance.dto.request.CategoryRequest;
 import com.personal_finance.personal_finance.dto.CategoryResponse;
-import com.personal_finance.personal_finance.entities.Category;
+import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.exceptions.ResourceNotFound;
-import com.personal_finance.personal_finance.mappers.CategoryMapper;
-import com.personal_finance.personal_finance.repositories.CategoryRepository;
-import com.personal_finance.personal_finance.services.CategoryService;
+import com.personal_finance.personal_finance.mapper.CategoryMapper;
+import com.personal_finance.personal_finance.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

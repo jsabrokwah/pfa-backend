@@ -1,17 +1,14 @@
-package com.personal_finance.personal_finance.services.impl;
+package com.personal_finance.personal_finance.service;
 
 
-import com.personal_finance.personal_finance.dto.BudgetRequest;
+import com.personal_finance.personal_finance.dto.request.BudgetRequest;
 import com.personal_finance.personal_finance.dto.BudgetResponse;
-import com.personal_finance.personal_finance.entities.Budget;
-import com.personal_finance.personal_finance.entities.Category;
-import com.personal_finance.personal_finance.entities.ColorTag;
+import com.personal_finance.personal_finance.entity.Budget;
+import com.personal_finance.personal_finance.entity.Category;
+import com.personal_finance.personal_finance.entity.ColorTag;
 import com.personal_finance.personal_finance.exceptions.ResourceNotFound;
-import com.personal_finance.personal_finance.mappers.BudgetMapper;
-import com.personal_finance.personal_finance.repositories.BudgetRepository;
-import com.personal_finance.personal_finance.services.BudgetService;
-import com.personal_finance.personal_finance.services.CategoryService;
-import com.personal_finance.personal_finance.services.ColorTagService;
+import com.personal_finance.personal_finance.mapper.BudgetMapper;
+import com.personal_finance.personal_finance.repository.BudgetRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
