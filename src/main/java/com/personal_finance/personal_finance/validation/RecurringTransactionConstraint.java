@@ -7,8 +7,11 @@ import jakarta.validation.Payload;
 import java.lang.annotation.*;
 
 @Documented
-@Constraint(validatedBy = RecurringTransactionValidator.class)
-@Target({ElementType.TYPE})
+@Constraint(validatedBy = {
+        RecurringTransactionValidator.class,
+        RecurringTransactionUpdateValidator.class
+})
+@Target({ElementType.TYPE, ElementType.ANNOTATION_TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface RecurringTransactionConstraint {
     String message() default "Frequency and End Date are required for recurring transactions.";

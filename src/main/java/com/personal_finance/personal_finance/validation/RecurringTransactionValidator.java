@@ -13,7 +13,7 @@ public class RecurringTransactionValidator implements ConstraintValidator<Recurr
 
     @Override
     public boolean isValid(TransactionCreationRequest request, ConstraintValidatorContext context) {
-        if (!request.isRecurring()) {
+        if (request.isRecurring() != null && !request.isRecurring()) {
             return true;
         }
 
