@@ -4,10 +4,14 @@ package com.personal_finance.personal_finance.service;
 import com.personal_finance.personal_finance.dto.request.CategoryRequest;
 import com.personal_finance.personal_finance.dto.CategoryResponse;
 import com.personal_finance.personal_finance.entity.Category;
+<<<<<<< HEAD
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.exception.transaction.DuplicateResourceException;
 import com.personal_finance.personal_finance.exception.transaction.ForbiddenActionException;
+=======
+import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
+>>>>>>> 3b63623 (chore: use existing resource not found exception)
 import com.personal_finance.personal_finance.mapper.CategoryMapper;
 import com.personal_finance.personal_finance.repository.CategoryRepository;
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
