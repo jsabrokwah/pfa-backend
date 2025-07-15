@@ -250,6 +250,6 @@ JWT_SECRET=your-jwt-secret-key
 
 ---
 
-Happy coding! 🚀
+Happy coding!
 
 For questions or issues with this setup, please reach out to the DevOps team or create an issue in the repository.

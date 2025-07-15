@@ -4,14 +4,22 @@ package com.personal_finance.personal_finance.service;
 import com.personal_finance.personal_finance.dto.request.CategoryRequest;
 import com.personal_finance.personal_finance.dto.CategoryResponse;
 import com.personal_finance.personal_finance.entity.Category;
+<<<<<<< HEAD
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.exception.transaction.DuplicateResourceException;
 import com.personal_finance.personal_finance.exception.transaction.ForbiddenActionException;
+=======
+import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
+>>>>>>> 3b63623 (chore: use existing resource not found exception)
 import com.personal_finance.personal_finance.mapper.CategoryMapper;
 import com.personal_finance.personal_finance.repository.CategoryRepository;
+<<<<<<< HEAD
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
 import lombok.RequiredArgsConstructor;
+=======
+import org.springframework.security.access.prepost.PreAuthorize;
+>>>>>>> f6ef8bb (feat(auth): add authorization for categories retrieval)
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -27,6 +35,7 @@ public class CategoryServiceImpl implements CategoryService {
 
 
     @Override
+    @PreAuthorize("isAuthenticated()")
     public List<CategoryResponse> getAllCategories() {
         User currentUser = authService.getCurrentUser();
         List<Category> systemCategories = categoryRepository.findByUserIsNull();
