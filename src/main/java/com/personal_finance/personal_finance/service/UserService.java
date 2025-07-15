@@ -57,13 +57,14 @@ public class UserService {
     @Transactional
     public UserResponse updateUserProfile(Long userId, UserUpdateRequest updateRequest) {
         User userToUpdate = getUser(userId);
-        if (!userToUpdate.getEmail().equals(updateRequest.email()) && userRepository.existsByEmail(updateRequest.email())) {
+        if (!userToUpdate.getEmail().equals(updateRequest.email().toLowerCase()) && userRepository.existsByEmail(updateRequest.email().toLowerCase())) {
             throw new DuplicateEmailException("Email already taken: " + updateRequest.email());
         }
 
-        if (updateRequest.firstName() != null) userToUpdate.setFirstName(updateRequest.firstName());
-        if (updateRequest.lastName() != null) userToUpdate.setLastName(updateRequest.lastName());
-        if (updateRequest.email() != null) userToUpdate.setEmail(updateRequest.email());
+        String[] fullName = updateRequest.fullName().split(" ");
+        if (fullName[0] != null) userToUpdate.setFirstName(fullName[0]);
+        if (fullName[1] != null) userToUpdate.setLastName(fullName[1]);
+        if (updateRequest.email() != null) userToUpdate.setEmail(updateRequest.email().toLowerCase());
         userToUpdate.setUpdatedAt(LocalDateTime.now());
 
         User savedUser =  userRepository.save(userToUpdate);
