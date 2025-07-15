@@ -12,6 +12,7 @@ import com.personal_finance.personal_finance.mapper.CategoryMapper;
 import com.personal_finance.personal_finance.repository.CategoryRepository;
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ public class CategoryServiceImpl implements CategoryService {
 
 
     @Override
+    @PreAuthorize("isAuthenticated()")
     public List<CategoryResponse> getAllCategories() {
         User currentUser = authService.getCurrentUser();
         List<Category> systemCategories = categoryRepository.findByUserIsNull();

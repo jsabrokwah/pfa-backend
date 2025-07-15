@@ -28,21 +28,22 @@ public class CategoryController {
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Categories list", categories));
     }
 
+
     @PostMapping
-    public ResponseEntity<ApiResponse<Object>> createCategory(@Valid @RequestBody CategoryRequest categoryRequest) {
+    public ResponseEntity<ApiResponse<Void>> createCategory(@Valid @RequestBody CategoryRequest categoryRequest) {
          categoryService.saveCategory(categoryRequest);
-         return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Category created successfully", null));
+         return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Category created successfully"));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest categoryRequest) {
+    public ResponseEntity<ApiResponse<Void>>  updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest categoryRequest) {
         categoryService.updateCategory(id, categoryRequest);
-        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Category updated successfully", null));
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Category updated successfully"));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteCategory(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>>  deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(new ApiResponse<>(true, "Category deleted successfully", null));
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Category deleted successfully"));
     }
 }
