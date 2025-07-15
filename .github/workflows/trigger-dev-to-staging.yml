@@ -9,7 +9,7 @@ on:
 jobs:
   trigger-centralized-workflow:
     if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'staging' && github.event.pull_request.head.ref == 'dev'
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     permissions:
       contents: read
     steps:
