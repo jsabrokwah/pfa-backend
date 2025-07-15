@@ -1,5 +1,6 @@
 package com.personal_finance.personal_finance.dto.transaction.response;
 
+import com.personal_finance.personal_finance.enums.transaction.TransactionFrequency;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 
 import java.math.BigDecimal;
@@ -14,5 +15,7 @@ public record TransactionResponse(Long id,
                                   String categoryName,
                                   LocalDate transactionDate,
                                   boolean isRecurring,
+                                  TransactionFrequency frequency,
+                                  LocalDate endDate,
                                   String transactionImage) {
 }

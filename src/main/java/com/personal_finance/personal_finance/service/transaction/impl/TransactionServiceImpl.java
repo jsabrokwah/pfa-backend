@@ -108,6 +108,14 @@ public class TransactionServiceImpl implements TransactionService {
         return transactionsPage.map(TransactionMapper::toResponse);
     }
 
+    @Override
+    public TransactionResponse getUserTransactionById(Long transactionId) {
+        User currentUser = userAuthHelperService.getCurrentUser();
+        Transaction transaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+        return TransactionMapper.toResponse(transaction);
+    }
+
 
     private String storeImage(MultipartFile file) throws IOException {
 

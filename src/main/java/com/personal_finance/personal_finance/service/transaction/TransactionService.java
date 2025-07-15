@@ -18,4 +18,5 @@ public interface TransactionService {
             String searchKeyword,
             Pageable pageable
     );
+    TransactionResponse getUserTransactionById(Long transactionId);
 }

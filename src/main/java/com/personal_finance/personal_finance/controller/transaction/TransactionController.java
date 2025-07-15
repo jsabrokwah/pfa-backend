@@ -58,4 +58,12 @@ public class TransactionController {
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Transactions list", transactions));
 
     }
+
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<TransactionResponse>> getTransactionById(
+            @PathVariable Long id) {
+        TransactionResponse response = transactionService.getUserTransactionById(id);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Transaction details", response));
+    }
 }
