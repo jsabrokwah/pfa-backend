@@ -2,12 +2,16 @@ package com.personal_finance.personal_finance.dto.transaction.request;
 
 import com.personal_finance.personal_finance.enums.transaction.TransactionFrequency;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
+import com.personal_finance.personal_finance.validation.RecurringTransactionConstraint;
+import com.personal_finance.personal_finance.validation.group.OnRecurring;
 import jakarta.validation.constraints.*;
 import org.springframework.format.annotation.DateTimeFormat;
+import jakarta.validation.groups.Default;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+@RecurringTransactionConstraint(groups = Default.class)
 public record TransactionCreationRequest(
         @NotBlank(message = "Recipient/Sender is required.")
         @Size(max = 255, message = "Recipient/Sender name cannot exceed 255 characters.")
@@ -32,8 +36,10 @@ public record TransactionCreationRequest(
 
         @FutureOrPresent(message = "End date must be in the present or future.")
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        @NotNull(message = "End date is required for recurring transactions.", groups = OnRecurring.class)
         LocalDate endDate,
 
+        @NotNull(message = "Frequency is required for recurring transactions.", groups = OnRecurring.class)
         TransactionFrequency frequency,
 
         @Pattern(regexp = "^(http|https)://.*\\.(jpg|jpeg|png|gif|bmp|webp)$|^$", message = "Invalid image URL format.")
