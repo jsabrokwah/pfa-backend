@@ -7,6 +7,7 @@ import com.personal_finance.personal_finance.validation.group.OnRecurring;
 import jakarta.validation.constraints.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.groups.Default;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -42,8 +43,7 @@ public record TransactionCreationRequest(
         @NotNull(message = "Frequency is required for recurring transactions.", groups = OnRecurring.class)
         TransactionFrequency frequency,
 
-        @Pattern(regexp = "^(http|https)://.*\\.(jpg|jpeg|png|gif|bmp|webp)$|^$", message = "Invalid image URL format.")
-        String transactionImage
+        MultipartFile transactionImageFile
 
 ) {
 }

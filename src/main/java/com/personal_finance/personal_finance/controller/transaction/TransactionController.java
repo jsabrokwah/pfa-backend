@@ -8,10 +8,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RequiredArgsConstructor
 @RestController
@@ -21,7 +19,8 @@ public class TransactionController {
     private final TransactionService transactionService;
 
     @PostMapping
-    public ResponseEntity<CustomApiResponse<TransactionResponse>> createTransaction(@Valid @RequestBody TransactionCreationRequest requestBody){
+    public ResponseEntity<CustomApiResponse<TransactionResponse>> createTransaction(@Valid @ModelAttribute TransactionCreationRequest requestBody
+                                                                                    ){
         CustomApiResponse<TransactionResponse> response = transactionService.createTransaction(requestBody);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

@@ -55,3 +55,4 @@ logs/
 *.swp
 *~
 .localized
+/uploads/
