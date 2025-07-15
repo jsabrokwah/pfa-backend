@@ -16,7 +16,6 @@ import com.personal_finance.personal_finance.repository.transaction.specificatio
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
 import com.personal_finance.personal_finance.service.transaction.TransactionService;
 import lombok.RequiredArgsConstructor;
-import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,7 +38,6 @@ public class TransactionServiceImpl implements TransactionService {
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
     private final UserAuthHelperService userAuthHelperService;
-    private final ModelMapper modelMapper;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
