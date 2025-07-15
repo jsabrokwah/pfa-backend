@@ -17,6 +17,6 @@ jobs:
         uses: peter-evans/repository-dispatch@v3
         with:
           token: ${{ secrets.REPO_ACCESS_TOKEN }}
-          repository: AmaliTech-GTP/personal-finance-devops
+          repository: AmaliTech-Training-Academy/personal-finance-devops
           event-type: backend-feature-to-dev-merged
-          client-payload: '{"pr_title": "${{ github.event.pull_request.title }}", "pr_author": "${{ github.event.pull_request.user.login }}", "pr_url": "${{ github.event.pull_request.html_url }}", "target_branch": "dev"}'
+          client-payload: '{"pr_title": "${{ github.event.pull_request.title }}", "pr_author": "${{ github.event.pull_request.user.login }}", "pr_url": "${{ github.event.pull_request.html_url }}", "target_branch": "dev", "commit_sha": "${{ github.event.pull_request.merge_commit_sha }}"}'
