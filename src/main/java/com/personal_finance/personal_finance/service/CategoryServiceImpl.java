@@ -4,27 +4,37 @@ package com.personal_finance.personal_finance.service;
 import com.personal_finance.personal_finance.dto.request.CategoryRequest;
 import com.personal_finance.personal_finance.dto.CategoryResponse;
 import com.personal_finance.personal_finance.entity.Category;
-import com.personal_finance.personal_finance.exceptions.ResourceNotFound;
+import com.personal_finance.personal_finance.entity.User;
+import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
+import com.personal_finance.personal_finance.exception.transaction.DuplicateResourceException;
 import com.personal_finance.personal_finance.mapper.CategoryMapper;
 import com.personal_finance.personal_finance.repository.CategoryRepository;
+import com.personal_finance.personal_finance.security.UserAuthHelperService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@RequiredArgsConstructor
 @Service
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
-
-    public CategoryServiceImpl(CategoryRepository categoryRepository) {
-        this.categoryRepository = categoryRepository;
-    }
+    private final UserAuthHelperService authService;
 
 
     @Override
     public List<CategoryResponse> getAllCategories() {
-        return categoryRepository.findAll().stream()
+        User currentUser = authService.getCurrentUser();
+        List<Category> systemCategories = categoryRepository.findByUserIsNull();
+        List<Category> combinedCategories = new ArrayList<>(systemCategories);
+
+        List<Category> userCategories = categoryRepository.findByUser(currentUser);
+        combinedCategories.addAll(userCategories);
+
+        return combinedCategories.stream()
                 .map(CategoryMapper::toResponse)
                 .collect(Collectors.toList());
     }
@@ -32,13 +42,19 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public Category getCategoryById(Long id) {
         return categoryRepository.findCategoryById(id)
-                .orElseThrow(()-> new ResourceNotFound("Category not found"));
+                .orElseThrow(()-> new ResourceNotFoundException("Category not found"));
     }
 
     @Override
     public void saveCategory(CategoryRequest categoryRequest) {
+        String capitalizedCategoryName = capitalizeCategoryName(categoryRequest.name());
+        User user = authService.getCurrentUser();
+        categoryExists(capitalizedCategoryName, user);
+
         Category category = Category.builder()
                 .name(categoryRequest.name())
+                .user(user)
+                .isCustom(true)
                 .build();
         categoryRepository.save(category);
     }
@@ -54,5 +70,25 @@ public class CategoryServiceImpl implements CategoryService {
     public void deleteCategory(Long id) {
         Category category = getCategoryById(id);
         categoryRepository.delete(category);
+    }
+
+    private void categoryExists(String capitalizedCategoryName, User user) {
+
+        if (categoryRepository.findByNameAndUser(capitalizedCategoryName, user).isPresent()){
+            throw new DuplicateResourceException("Category '" + capitalizedCategoryName + "' already exists for the current user.");
+        }
+
+        if (categoryRepository.findByName(capitalizedCategoryName).isPresent() &&
+                categoryRepository.findByName(capitalizedCategoryName).get().getUser() == null) {
+            throw new DuplicateResourceException("A system-defined category with the name '" + capitalizedCategoryName + "' already exists.");
+        }
+
+    }
+
+    private String capitalizeCategoryName(String name) {
+        if (name == null || name.isEmpty()) {
+            return name;
+        }
+        return name.substring(0, 1).toUpperCase() + name.substring(1);
     }
 }
