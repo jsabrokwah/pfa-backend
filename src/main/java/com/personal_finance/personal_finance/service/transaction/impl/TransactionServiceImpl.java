@@ -179,6 +179,23 @@ public class TransactionServiceImpl implements TransactionService {
         return CustomApiResponse.success(responseDto);
     }
 
+    @Override
+    public void deleteTransaction(Long transactionId) {
+        User currentUser = userAuthHelperService.getCurrentUser();
+        Transaction transaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+
+        if (transaction.getTransactionImage() != null) {
+            try {
+                 deleteImage(transaction.getTransactionImage());
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to delete transaction image: " + e.getMessage(), e);
+            }
+        }
+
+        transactionRepository.delete(transaction);
+    }
+
 
     private String storeImage(MultipartFile file) throws IOException {
 
@@ -192,5 +209,21 @@ public class TransactionServiceImpl implements TransactionService {
 
 
         return "/" + Paths.get(uploadDir).getFileName().toString() + "/" + fileName;
+    }
+
+    private void deleteImage(String imageUrl) {
+        if (imageUrl != null && !imageUrl.isEmpty()) {
+            try {
+                Path uploadDirectoryPath = Paths.get(uploadDir).toAbsolutePath().normalize();
+                String fileName = Paths.get(imageUrl).getFileName().toString();
+                Path filePath = uploadDirectoryPath.resolve(fileName);
+
+                if (Files.exists(filePath)) {
+                    Files.delete(filePath);
+                }
+            } catch (IOException e) {
+                System.err.println("Failed to delete old image file: " + imageUrl + " - " + e.getMessage());
+            }
+        }
     }
 }

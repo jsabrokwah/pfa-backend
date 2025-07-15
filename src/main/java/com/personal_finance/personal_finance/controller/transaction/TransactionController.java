@@ -77,4 +77,10 @@ public class TransactionController {
         CustomApiResponse<TransactionResponse> response = transactionService.updateTransaction(id, updateRequest);
         return ResponseEntity.ok(response);
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteTransaction(@PathVariable Long id) {
+        transactionService.deleteTransaction(id);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(new ApiResponse<>(true, "Transaction deleted successfully", null));
+    }
 }

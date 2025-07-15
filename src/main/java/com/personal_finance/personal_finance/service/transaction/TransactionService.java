@@ -23,4 +23,5 @@ public interface TransactionService {
 
     CustomApiResponse<TransactionResponse> updateTransaction(Long transactionId, TransactionUpdateRequest updateRequest);
 
+    void deleteTransaction(Long transactionId);
 }
