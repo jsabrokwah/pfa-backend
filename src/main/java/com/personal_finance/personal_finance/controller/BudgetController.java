@@ -1,9 +1,9 @@
-package com.personal_finance.personal_finance.controllers;
+package com.personal_finance.personal_finance.controller;
 
 
-import com.personal_finance.personal_finance.dto.BudgetRequest;
+import com.personal_finance.personal_finance.dto.request.BudgetRequest;
 import com.personal_finance.personal_finance.dto.BudgetResponse;
-import com.personal_finance.personal_finance.services.BudgetService;
+import com.personal_finance.personal_finance.service.BudgetService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

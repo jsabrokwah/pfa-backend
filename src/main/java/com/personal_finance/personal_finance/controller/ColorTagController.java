@@ -1,9 +1,9 @@
-package com.personal_finance.personal_finance.controllers;
+package com.personal_finance.personal_finance.controller;
 
 
-import com.personal_finance.personal_finance.dto.ColorTagRequest;
+import com.personal_finance.personal_finance.dto.request.ColorTagRequest;
 import com.personal_finance.personal_finance.dto.ColorTagResponse;
-import com.personal_finance.personal_finance.services.ColorTagService;
+import com.personal_finance.personal_finance.service.ColorTagService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

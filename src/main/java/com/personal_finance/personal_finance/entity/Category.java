@@ -1,4 +1,4 @@
-package com.personal_finance.personal_finance.entities;
+package com.personal_finance.personal_finance.entity;
 
 
 import jakarta.persistence.*;

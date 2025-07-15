@@ -1,4 +1,4 @@
-package com.personal_finance.personal_finance.dto;
+package com.personal_finance.personal_finance.dto.request;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;

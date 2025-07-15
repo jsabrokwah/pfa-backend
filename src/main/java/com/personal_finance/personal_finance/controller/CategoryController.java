@@ -1,9 +1,9 @@
-package com.personal_finance.personal_finance.controllers;
+package com.personal_finance.personal_finance.controller;
 
 
-import com.personal_finance.personal_finance.dto.CategoryRequest;
+import com.personal_finance.personal_finance.dto.request.CategoryRequest;
 import com.personal_finance.personal_finance.dto.CategoryResponse;
-import com.personal_finance.personal_finance.services.CategoryService;
+import com.personal_finance.personal_finance.service.CategoryService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

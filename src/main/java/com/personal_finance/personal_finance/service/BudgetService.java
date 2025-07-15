@@ -1,8 +1,7 @@
-package com.personal_finance.personal_finance.services;
+package com.personal_finance.personal_finance.service;
 
-import com.personal_finance.personal_finance.dto.BudgetRequest;
+import com.personal_finance.personal_finance.dto.request.BudgetRequest;
 import com.personal_finance.personal_finance.dto.BudgetResponse;
-import com.personal_finance.personal_finance.entities.Budget;
 
 import java.util.List;
 

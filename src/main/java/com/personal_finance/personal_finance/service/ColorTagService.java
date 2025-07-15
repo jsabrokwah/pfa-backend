@@ -1,8 +1,8 @@
-package com.personal_finance.personal_finance.services;
+package com.personal_finance.personal_finance.service;
 
-import com.personal_finance.personal_finance.dto.ColorTagRequest;
+import com.personal_finance.personal_finance.dto.request.ColorTagRequest;
 import com.personal_finance.personal_finance.dto.ColorTagResponse;
-import com.personal_finance.personal_finance.entities.ColorTag;
+import com.personal_finance.personal_finance.entity.ColorTag;
 
 import java.util.List;
 
