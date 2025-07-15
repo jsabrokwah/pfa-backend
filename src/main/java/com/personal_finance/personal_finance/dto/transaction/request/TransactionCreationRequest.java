@@ -33,7 +33,7 @@ public record TransactionCreationRequest(
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate transactionDate,
 
-        boolean isRecurring,
+        Boolean isRecurring,
 
         @FutureOrPresent(message = "End date must be in the present or future.")
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

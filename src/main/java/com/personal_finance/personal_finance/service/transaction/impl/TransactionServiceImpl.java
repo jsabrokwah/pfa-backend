@@ -1,6 +1,7 @@
 package com.personal_finance.personal_finance.service.transaction.impl;
 
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
+import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
 import com.personal_finance.personal_finance.entity.Category;
@@ -15,6 +16,7 @@ import com.personal_finance.personal_finance.repository.transaction.specificatio
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
 import com.personal_finance.personal_finance.service.transaction.TransactionService;
 import lombok.RequiredArgsConstructor;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +39,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
     private final UserAuthHelperService userAuthHelperService;
+    private final ModelMapper modelMapper;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -75,17 +78,6 @@ public class TransactionServiceImpl implements TransactionService {
         return CustomApiResponse.success(response);
     }
 
-
-    /**
-     * Retrieves a paginated and sortable list of transactions for the currently authenticated user,
-     * with optional filtering.
-     *
-     * @param transactionType Optional. The type of transaction to filter by.
-     * @param categoryIds Optional. A list of category IDs to filter by.
-     * @param searchKeyword Optional. A keyword to search in recipient/sender name.
-     * @param pageable Pagination and sorting information.
-     * @return A Page of TransactionResponseDto.
-     */
     @Override
     public Page<TransactionResponse> getTransactions(
             TransactionType transactionType,
@@ -114,6 +106,79 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction transaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
         return TransactionMapper.toResponse(transaction);
+    }
+
+    @Override
+    public CustomApiResponse<TransactionResponse> updateTransaction(Long transactionId, TransactionUpdateRequest updateRequest) {
+        User currentUser = userAuthHelperService.getCurrentUser();
+        Transaction existingTransaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+
+        if (updateRequest.recipientSender() != null) {
+            existingTransaction.setRecipientSender(updateRequest.recipientSender());
+        }
+
+        if (updateRequest.transactionType() != null) {
+            existingTransaction.setType(updateRequest.transactionType());
+        }
+
+        if (updateRequest.categoryId() != null) {
+            Category newCategory = categoryRepository.findByUserAndId(currentUser, updateRequest.categoryId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + updateRequest.categoryId()));
+            existingTransaction.setCategory(newCategory);
+        }
+
+        if (updateRequest.amount() != null) {
+            existingTransaction.setAmount(updateRequest.amount());
+        }
+
+        if (updateRequest.transactionDate() != null) {
+            existingTransaction.setTransactionDate(updateRequest.transactionDate());
+        }
+
+
+        if (updateRequest.removeExistingImage() != null && updateRequest.removeExistingImage()) {
+//            deleteImage(existingTransaction.getTransactionImage());
+            existingTransaction.setTransactionImage(null);
+        }
+
+        if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
+//            deleteImage(existingTransaction.getTransactionImage());
+            try {
+                String newImageUrl = storeImage(updateRequest.transactionImageFile());
+                existingTransaction.setTransactionImage(newImageUrl);
+            } catch (IOException e) {
+                throw new RuntimeException("Failed to store new transaction image: " + e.getMessage(), e);
+            }
+        }
+
+        if (updateRequest.isRecurring() != null) {
+            existingTransaction.setRecurring(updateRequest.isRecurring());
+        }
+
+        if (existingTransaction.isRecurring()) {
+            if (updateRequest.frequency() != null) {
+                existingTransaction.setFrequency(updateRequest.frequency());
+            }
+            if (updateRequest.endDate() != null) {
+                existingTransaction.setEndDate(updateRequest.endDate());
+            }
+        } else {
+            if (updateRequest.isRecurring() != null && !updateRequest.isRecurring()) {
+                existingTransaction.setFrequency(null);
+                existingTransaction.setEndDate(null);
+            }
+            if (updateRequest.frequency() != null) {
+                existingTransaction.setFrequency(null);
+            }
+            if (updateRequest.endDate() != null) {
+                existingTransaction.setEndDate(null);
+            }
+        }
+
+        Transaction updatedTransaction = transactionRepository.save(existingTransaction);
+        TransactionResponse responseDto = TransactionMapper.toResponse(updatedTransaction);
+        return CustomApiResponse.success(responseDto);
     }
 
 

@@ -2,6 +2,7 @@ package com.personal_finance.personal_finance.controller.transaction;
 
 import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
+import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
@@ -65,5 +66,15 @@ public class TransactionController {
             @PathVariable Long id) {
         TransactionResponse response = transactionService.getUserTransactionById(id);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Transaction details", response));
+    }
+
+    @PatchMapping(value = "/{id}", consumes = {"multipart/form-data"})
+    public ResponseEntity<CustomApiResponse<TransactionResponse>> updateTransaction(
+            @Parameter(description = "ID of the transaction to update", example = "1")
+            @PathVariable Long id,
+            @Valid @ModelAttribute TransactionUpdateRequest updateRequest
+    ) {
+        CustomApiResponse<TransactionResponse> response = transactionService.updateTransaction(id, updateRequest);
+        return ResponseEntity.ok(response);
     }
 }
