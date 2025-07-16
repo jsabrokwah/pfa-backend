@@ -1,8 +1,10 @@
 package com.personal_finance.personal_finance.service.transaction;
 
+import com.personal_finance.personal_finance.dto.transaction.request.ProjectedBillFilterRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
+import com.personal_finance.personal_finance.dto.transaction.response.ProjectedBillsResponseDto;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionDataResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
@@ -27,4 +29,6 @@ public interface TransactionService {
     void deleteTransaction(Long transactionId);
 
     TransactionDataResponse getTransactionData();
+
+    ProjectedBillsResponseDto getProjectedRecurringBills(ProjectedBillFilterRequest filterRequest, Pageable pageable);
 }

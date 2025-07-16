@@ -1,13 +1,13 @@
 package com.personal_finance.personal_finance.service.transaction.impl;
 
+import com.personal_finance.personal_finance.dto.transaction.request.ProjectedBillFilterRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
-import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
-import com.personal_finance.personal_finance.dto.transaction.response.TransactionDataResponse;
-import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
+import com.personal_finance.personal_finance.dto.transaction.response.*;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
+import com.personal_finance.personal_finance.enums.transaction.TransactionFrequency;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.transaction.TransactionMapper;
@@ -16,10 +16,13 @@ import com.personal_finance.personal_finance.repository.transaction.TransactionR
 import com.personal_finance.personal_finance.repository.transaction.specification.TransactionSpecification;
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
 import com.personal_finance.personal_finance.service.transaction.TransactionService;
+import com.personal_finance.personal_finance.utils.TransactionUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
@@ -29,8 +32,12 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
@@ -215,6 +222,129 @@ public class TransactionServiceImpl implements TransactionService {
         );
     }
 
+    @Override
+    public ProjectedBillsResponseDto getProjectedRecurringBills(ProjectedBillFilterRequest filterRequest, Pageable pageable) {
+        User currentUser = userAuthHelperService.getCurrentUser();
+
+        List<Transaction> recurringTransactions = transactionRepository.findByUserAndIsRecurringTrue(currentUser);
+
+        List<ProjectedBillDto> allProjectedBills = TransactionUtil.generateProjectedInstances(
+                recurringTransactions,
+                filterRequest.projectedStartDate() != null ? filterRequest.projectedStartDate() : LocalDate.now(),
+                filterRequest.projectedEndDate() != null ? filterRequest.projectedEndDate() : LocalDate.now().plusYears(1)
+        );
+
+        List<ProjectedBillDto> filteredProjectedBills = allProjectedBills.stream()
+                .filter(bill -> {
+                    boolean matches = true;
+
+                    if (filterRequest.searchKeyword() != null && !filterRequest.searchKeyword().isBlank()) {
+                        matches = matches && bill.billTitle().toLowerCase().contains(filterRequest.searchKeyword().toLowerCase());
+                    }
+
+                    if (filterRequest.minAmount() != null && bill.amount().compareTo(filterRequest.minAmount()) < 0) {
+                        matches = false;
+                    }
+                    if (filterRequest.maxAmount() != null && bill.amount().compareTo(filterRequest.maxAmount()) > 0) {
+                        matches = false;
+                    }
+                    return matches;
+                })
+                .collect(Collectors.toList());
+
+
+        ProjectedBillsSummaryDto summary = calculateProjectedBillsSummary(
+                allProjectedBills,
+                currentUser,
+                filterRequest.paidStartDate(),
+                filterRequest.paidEndDate()
+        );
+
+        if (pageable.getSort().isSorted()) {
+            for (Sort.Order order : pageable.getSort()) {
+                Comparator<ProjectedBillDto> comparator = switch (order.getProperty()) {
+                    case "billTitle" -> Comparator.comparing(ProjectedBillDto::billTitle);
+                    case "dueDate" -> Comparator.comparing(ProjectedBillDto::dueDate);
+                    case "amount" -> Comparator.comparing(ProjectedBillDto::amount);
+                    default -> null;
+                };
+                if (comparator != null) {
+                    filteredProjectedBills.sort(order.isAscending() ? comparator : comparator.reversed());
+                }
+            }
+        } else {
+            filteredProjectedBills.sort(Comparator.comparing(ProjectedBillDto::dueDate));
+        }
+
+
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), filteredProjectedBills.size());
+        Page<ProjectedBillDto> projectedBillsPage = new PageImpl<>(
+                filteredProjectedBills.subList(start, end),
+                pageable,
+                filteredProjectedBills.size()
+        );
+
+        return ProjectedBillsResponseDto.builder()
+                .projectedBills(projectedBillsPage)
+                .summary(summary)
+                .build();
+    }
+
+    private ProjectedBillsSummaryDto calculateProjectedBillsSummary(
+            List<ProjectedBillDto> allProjectedBills,
+            User currentUser,
+            LocalDate paidStartDate,
+            LocalDate paidEndDate) {
+
+        BigDecimal dueBillsValue = BigDecimal.ZERO;
+        BigDecimal totalUpcomingBills = BigDecimal.ZERO;
+        BigDecimal paidBillsValue = BigDecimal.ZERO;
+
+        LocalDate today = LocalDate.now();
+
+        int dueBillsCount = 0;
+        int totalUpcomingBillsCount = 0;
+        int paidBillsCount = 0;
+        for (ProjectedBillDto bill : allProjectedBills) {
+            if (!bill.dueDate().isAfter(today)) {
+                dueBillsValue = dueBillsValue.add(bill.amount());
+                dueBillsCount += 1;
+            } else {
+                totalUpcomingBills = totalUpcomingBills.add(bill.amount());
+                totalUpcomingBillsCount += 1;
+            }
+        }
+
+
+        if (paidStartDate != null && paidEndDate != null) {
+            List<Transaction> actualTransactionsInPaidPeriod = transactionRepository.findByUserAndTransactionDateBetweenAndIsRecurringFalse(
+                    currentUser, paidStartDate, paidEndDate
+            );
+
+            List<String> recurringBillTitles = new ArrayList<>();
+            for (Transaction transaction : transactionRepository.findByUserAndIsRecurringTrue(currentUser)) {
+                recurringBillTitles.add(transaction.getRecipientSender().toLowerCase());
+            }
+
+            for (Transaction actualTxn : actualTransactionsInPaidPeriod) {
+                if (actualTxn.getType() == TransactionType.EXPENSE &&
+                        recurringBillTitles.contains(actualTxn.getRecipientSender().toLowerCase())) {
+                    paidBillsValue = paidBillsValue.add(actualTxn.getAmount());
+                    paidBillsCount += 1;
+                }
+            }
+        }
+
+        return ProjectedBillsSummaryDto.builder()
+                .dueBillsValue(dueBillsValue)
+                .paidBillsValue(paidBillsValue)
+                .totalUpcomingBills(totalUpcomingBills)
+                .dueBillsCount(dueBillsCount)
+                .upcomingBillsCount(totalUpcomingBillsCount)
+                .paidBillsCount(paidBillsCount)
+                .build();
+    }
 
     private String storeImage(MultipartFile file) throws IOException {
 
