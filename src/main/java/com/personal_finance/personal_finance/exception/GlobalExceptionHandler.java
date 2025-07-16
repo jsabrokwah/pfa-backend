@@ -40,7 +40,7 @@ public class GlobalExceptionHandler {
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
-                "Validation failed: " + detailedMessage,
+                ex.getMessage(),
                 LocalDateTime.now(),
                 request.getRequestURI()
         );
@@ -88,7 +88,7 @@ public class GlobalExceptionHandler {
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.UNAUTHORIZED.value(),
                 HttpStatus.UNAUTHORIZED.getReasonPhrase(),
-                "Invalid email or password",
+                ex.getMessage(),
                 LocalDateTime.now(),
                 request.getRequestURI()
         );
@@ -184,7 +184,7 @@ public class GlobalExceptionHandler {
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.FORBIDDEN.value(),
                 HttpStatus.FORBIDDEN.getReasonPhrase(),
-                "Access Denied: You don't have the required permissions.",
+                ex.getMessage(),
                 LocalDateTime.now(),
                 request.getRequestURI()
         );
@@ -200,7 +200,7 @@ public class GlobalExceptionHandler {
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
-                "An unexpected server error occurred.",
+                ex.getMessage(),
                 LocalDateTime.now(),
                 request.getRequestURI()
         );
