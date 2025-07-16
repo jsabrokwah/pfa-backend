@@ -26,7 +26,7 @@ public class BudgetController {
     public ResponseEntity<ApiResponse<List<BudgetResponse>>>  getBudgets() {
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(
                 true,
-                "Budget retrieval successfull",
+                "Budget retrieval successful",
                 budgetService.getAllBudgets()
         ));
     }
