@@ -6,11 +6,13 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record AdminRegistrationRequest(
-        @NotBlank(message = "Name is required")
-        String firstName,
-
-        @NotBlank(message = "Name is required")
-        String lastName,
+//        @NotBlank(message = "Name is required")
+//        String firstName,
+//
+//        @NotBlank(message = "Name is required")
+//        String lastName,
+        @NotBlank(message = "Full name is required")
+        String fullName,
 
         @NotBlank(message = "Email is required")
         @Email(message = "Invalid email format")

@@ -1,5 +1,6 @@
 package com.personal_finance.personal_finance.exception;
 
+import com.personal_finance.personal_finance.dto.ErrorResponse;
 import com.personal_finance.personal_finance.exception.transaction.DuplicateResourceException;
 import com.personal_finance.personal_finance.exception.transaction.ForbiddenActionException;
 import jakarta.servlet.http.HttpServletRequest;
