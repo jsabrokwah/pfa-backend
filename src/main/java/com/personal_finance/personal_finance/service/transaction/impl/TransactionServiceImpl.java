@@ -58,6 +58,21 @@ public class TransactionServiceImpl implements TransactionService {
         Category category = categoryRepository.findById(requestBody.categoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + requestBody.categoryId()));
 
+        if( requestBody.transactionType() == null) {
+            throw new IllegalArgumentException("Transaction type must be specified");
+        }
+
+        if(requestBody.transactionType() == TransactionType.EXPENSE) {
+            BigDecimal totalIncome = transactionRepository.sumAmountByUserAndType(user, TransactionType.INCOME);
+
+            BigDecimal totalExpense = transactionRepository.sumAmountByUserAndType(user, TransactionType.EXPENSE);
+
+            BigDecimal balance = totalIncome.subtract(totalExpense);
+            if (requestBody.amount().compareTo(balance) > 0) {
+                throw new IllegalArgumentException("Expense amount exceeds available balance");
+            }
+        }
+
         String transactionImageUrl = null;
         if (requestBody.transactionImageFile() != null && !requestBody.transactionImageFile().isEmpty()) {
             try {
