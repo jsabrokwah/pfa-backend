@@ -30,14 +30,9 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     @PreAuthorize("isAuthenticated()")
     public List<CategoryResponse> getAllCategories() {
-        User currentUser = authService.getCurrentUser();
-        List<Category> systemCategories = categoryRepository.findByUserIsNull();
-        List<Category> combinedCategories = new ArrayList<>(systemCategories);
+        List<Category> categories = categoryRepository.findAll();
 
-        List<Category> userCategories = categoryRepository.findByUser(currentUser);
-        combinedCategories.addAll(userCategories);
-
-        return combinedCategories.stream()
+        return categories.stream()
                 .map(CategoryMapper::toResponse)
                 .collect(Collectors.toList());
     }
@@ -50,27 +45,19 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public void saveCategory(CategoryRequest categoryRequest) {
-        String capitalizedCategoryName = capitalizeCategoryName(categoryRequest.name());
-        User user = authService.getCurrentUser();
-        categoryExists(capitalizedCategoryName, user);
+        categoryExists(categoryRequest.name());
 
         Category category = Category.builder()
                 .name(categoryRequest.name())
-                .user(user)
-                .isCustom(true)
                 .build();
         categoryRepository.save(category);
     }
 
     @Override
     public void updateCategory(Long id, CategoryRequest categoryRequest) {
-        User currentUser = authService.getCurrentUser();
         Category oldCategory = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + id));
 
-        if (oldCategory.getUser() == null || !oldCategory.getUser().getId().equals(currentUser.getId())) {
-            throw new ForbiddenActionException("You are not authorized to update this category.");
-        }
         oldCategory.setName(categoryRequest.name());
         categoryRepository.save(oldCategory);
     }
@@ -79,33 +66,12 @@ public class CategoryServiceImpl implements CategoryService {
     public void deleteCategory(Long id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + id));
-
-        User currentUser = authService.getCurrentUser();
-
-        if (category.getUser() == null || !category.getUser().getId().equals(currentUser.getId())) {
-            throw new ForbiddenActionException("You are not authorized to delete this category.");
-        }
-
         categoryRepository.delete(category);
     }
 
-    private void categoryExists(String capitalizedCategoryName, User user) {
-
-        if (categoryRepository.findByNameAndUser(capitalizedCategoryName, user).isPresent()){
-            throw new DuplicateResourceException("Category '" + capitalizedCategoryName + "' already exists for the current user.");
+    private void categoryExists(String categoryName) {
+        if (categoryRepository.findByName(categoryName).isPresent()){
+            throw new DuplicateResourceException("Category '" + categoryName + "' already exists");
         }
-
-        if (categoryRepository.findByName(capitalizedCategoryName).isPresent() &&
-                categoryRepository.findByName(capitalizedCategoryName).get().getUser() == null) {
-            throw new DuplicateResourceException("Category with the name '" + capitalizedCategoryName + "' already exists.");
-        }
-
-    }
-
-    private String capitalizeCategoryName(String name) {
-        if (name == null || name.isEmpty()) {
-            return name;
-        }
-        return Character.toUpperCase(name.charAt(0)) + name.substring(1).toLowerCase();
     }
 }

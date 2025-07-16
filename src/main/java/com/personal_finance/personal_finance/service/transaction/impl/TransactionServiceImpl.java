@@ -7,7 +7,6 @@ import com.personal_finance.personal_finance.dto.transaction.response.*;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
-import com.personal_finance.personal_finance.enums.transaction.TransactionFrequency;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.transaction.TransactionMapper;
@@ -145,7 +144,7 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         if (updateRequest.categoryId() != null) {
-            Category newCategory = categoryRepository.findByUserAndId(currentUser, updateRequest.categoryId())
+            Category newCategory = categoryRepository.findById(updateRequest.categoryId())
                     .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + updateRequest.categoryId()));
             existingTransaction.setCategory(newCategory);
         }
