@@ -13,39 +13,58 @@ public class RecurringTransactionValidator implements ConstraintValidator<Recurr
 
     @Override
     public boolean isValid(TransactionCreationRequest request, ConstraintValidatorContext context) {
-        if (request.isRecurring() != null && !request.isRecurring()) {
+        if (request == null) {
             return true;
         }
 
-        boolean isValid = true;
-        if (request.frequency() == null) {
-            isValid = false;
+        if (Boolean.FALSE.equals(request.isRecurring()) || request.isRecurring() == null) {
+            boolean isValidNonRecurring = true;
 
+            if (request.frequency() != null) {
+                isValidNonRecurring = false;
+                context.disableDefaultConstraintViolation();
+                context.buildConstraintViolationWithTemplate("Frequency must be null for non-recurring transactions.")
+                        .addPropertyNode("frequency")
+                        .addConstraintViolation();
+            }
+
+            if (request.endDate() != null) {
+                isValidNonRecurring = false;
+                context.disableDefaultConstraintViolation();
+                context.buildConstraintViolationWithTemplate("End date must be null for non-recurring transactions.")
+                        .addPropertyNode("endDate")
+                        .addConstraintViolation();
+            }
+            return isValidNonRecurring;
+        }
+
+        boolean isValidRecurring = true;
+
+        if (request.frequency() == null) {
+            isValidRecurring = false;
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate("Frequency is required for recurring transactions.")
-                    .addPropertyNode("transactionFrequency")
+                    .addPropertyNode("frequency")
                     .addConstraintViolation();
         }
 
         if (request.endDate() == null) {
-            isValid = false;
+            isValidRecurring = false;
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate("End date is required for recurring transactions.")
                     .addPropertyNode("endDate")
                     .addConstraintViolation();
         }
 
-
-        if (request.isRecurring() && request.endDate() != null && request.transactionDate() != null &&
+        if (request.endDate() != null && request.transactionDate() != null &&
                 request.endDate().isBefore(request.transactionDate())) {
-            isValid = false;
+            isValidRecurring = false;
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate("End date must be on or after the transaction date for recurring transactions.")
                     .addPropertyNode("endDate")
                     .addConstraintViolation();
         }
 
-
-        return isValid;
+        return isValidRecurring;
     }
 }

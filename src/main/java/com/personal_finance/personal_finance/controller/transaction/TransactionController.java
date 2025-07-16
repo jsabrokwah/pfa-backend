@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,9 +33,20 @@ public class TransactionController {
 
     private final TransactionService transactionService;
 
-    @PostMapping
-    public ResponseEntity<CustomApiResponse<TransactionResponse>> createTransaction(@Valid @ModelAttribute TransactionCreationRequest requestBody
+    @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @Operation(summary = "Create a new transaction with optional image upload (multipart/form-data)",
+            description = "Use this for transactions with file attachments. Fields are sent as form-data.")
+    public ResponseEntity<CustomApiResponse<TransactionResponse>> createTransactionWithFile(@Valid @ModelAttribute TransactionCreationRequest requestBody
                                                                                     ){
+        CustomApiResponse<TransactionResponse> response = transactionService.createTransaction(requestBody);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping(consumes = {MediaType.APPLICATION_JSON_VALUE})
+    @Operation(summary = "Create a new transaction with optional image upload (multipart/form-data)",
+            description = "Use this for transactions with file attachments. Fields are sent as form-data.")
+    public ResponseEntity<CustomApiResponse<TransactionResponse>> createTransactionJson(@Valid @RequestBody TransactionCreationRequest requestBody
+    ){
         CustomApiResponse<TransactionResponse> response = transactionService.createTransaction(requestBody);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
