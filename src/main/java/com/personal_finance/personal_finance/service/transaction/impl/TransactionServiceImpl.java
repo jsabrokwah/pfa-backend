@@ -15,6 +15,7 @@ import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.repository.transaction.TransactionRepository;
 import com.personal_finance.personal_finance.repository.transaction.specification.TransactionSpecification;
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
+import com.personal_finance.personal_finance.service.transaction.ImageUpload;
 import com.personal_finance.personal_finance.service.transaction.TransactionService;
 import com.personal_finance.personal_finance.utils.TransactionUtil;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final TransactionRepository transactionRepository;
     private final UserAuthHelperService userAuthHelperService;
     private final UserRepository userRepository;
+    private ImageUpload imageUpload = new LocalImageUpload();
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -70,7 +72,7 @@ public class TransactionServiceImpl implements TransactionService {
         String transactionImageUrl = null;
         if (requestBody.transactionImageFile() != null && !requestBody.transactionImageFile().isEmpty()) {
             try {
-                transactionImageUrl = storeImage(requestBody.transactionImageFile());
+                transactionImageUrl = imageUpload.saveImage(requestBody.transactionImageFile(), uploadDir);
             } catch (IOException e) {
                 throw new RuntimeException("Failed to store transaction image: " + e.getMessage(), e);
             }
@@ -166,7 +168,7 @@ public class TransactionServiceImpl implements TransactionService {
         if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
             deleteImage(existingTransaction.getTransactionImage());
             try {
-                String newImageUrl = storeImage(updateRequest.transactionImageFile());
+                String newImageUrl = imageUpload.saveImage(updateRequest.transactionImageFile(), uploadDir);
                 existingTransaction.setTransactionImage(newImageUrl);
             } catch (IOException e) {
                 throw new RuntimeException("Failed to store new transaction image: " + e.getMessage(), e);
@@ -206,6 +208,7 @@ public class TransactionServiceImpl implements TransactionService {
         return responseDto;
     }
 
+    @Transactional
     @Override
     public void deleteTransaction(Long transactionId) {
         User currentUser = userAuthHelperService.getCurrentUser();
@@ -386,20 +389,6 @@ public class TransactionServiceImpl implements TransactionService {
                 .upcomingBillsCount(totalUpcomingBillsCount)
                 .paidBillsCount(paidBillsCount)
                 .build();
-    }
-
-    private String storeImage(MultipartFile file) throws IOException {
-
-        Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
-        Files.createDirectories(uploadPath);
-
-        String fileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
-        Path filePath = uploadPath.resolve(fileName);
-
-        Files.copy(file.getInputStream(), filePath);
-
-
-        return "/" + Paths.get(uploadDir).getFileName().toString() + "/" + fileName;
     }
 
     private void deleteImage(String imageUrl) {
