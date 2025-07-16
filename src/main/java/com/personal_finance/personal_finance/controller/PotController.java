@@ -2,6 +2,7 @@ package com.personal_finance.personal_finance.controller;
 
 import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.request.PotRequest;
+import com.personal_finance.personal_finance.dto.request.PotTransactionRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.PotResponse;
 import com.personal_finance.personal_finance.security.AuthUser;
 import com.personal_finance.personal_finance.service.PotService;
@@ -95,12 +96,11 @@ public class PotController {
     @PreAuthorize("hasAuthority('USER') and @potService.isOwner(#potId, principal.id)")
     public ResponseEntity<ApiResponse<PotResponse>> addFundsToPot(
             @PathVariable Long potId,
-            @RequestBody Map<String, BigDecimal> requestBody, // Using Map for simple amount
+            @RequestBody PotTransactionRequest potTransactionRequest, // Using Map for simple amount
             Authentication authentication) {
         Long userId = getCurrentUserId(authentication);
-        BigDecimal amount = requestBody.get("amount");
-        log.info("Adding funds to pot {} for user ID {}. Amount: {}", potId, userId, amount);
-        PotResponse response = potService.addFundsToPot(potId, userId, amount);
+        log.info("Adding funds to pot {} for user ID {}. Amount: {}", potId, userId, potTransactionRequest.amount());
+        PotResponse response = potService.addFundsToPot(potId, userId, potTransactionRequest.amount());
         return ResponseEntity.status(HttpStatus.OK)
                 .body(new ApiResponse<>(true, "Funds added to pot successfully", response));
     }
@@ -109,12 +109,11 @@ public class PotController {
     @PreAuthorize("hasAuthority('USER') and @potService.isOwner(#potId, principal.id)")
     public ResponseEntity<ApiResponse<PotResponse>> withdrawFundsFromPot(
             @PathVariable Long potId,
-            @RequestBody Map<String, BigDecimal> requestBody, // Using Map for simple amount
+            @RequestBody PotTransactionRequest potTransactionRequest, // Using Map for simple amount
             Authentication authentication) {
         Long userId = getCurrentUserId(authentication);
-        BigDecimal amount = requestBody.get("amount");
-        log.info("Withdrawing funds from pot {} for user ID {}. Amount: {}", potId, userId, amount);
-        PotResponse response = potService.withdrawFundsFromPot(potId, userId, amount);
+        log.info("Withdrawing funds from pot {} for user ID {}. Amount: {}", potId, userId, potTransactionRequest.amount());
+        PotResponse response = potService.withdrawFundsFromPot(potId, userId, potTransactionRequest.amount());
         return ResponseEntity.status(HttpStatus.OK)
                 .body(new ApiResponse<>(true, "Funds withdrawn from pot successfully", response));
     }
