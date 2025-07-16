@@ -25,6 +25,12 @@ CREATE TABLE categories (
                             FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
+INSERT INTO categories (name, is_custom, user_id) VALUES
+                                                      ('Food', FALSE, NULL),
+                                                      ('Transport', FALSE, NULL),
+                                                      ('Salary', FALSE, NULL),
+                                                      ('Utilities', FALSE, NULL);
+
 ----------------------------------------------------------------------
 
 CREATE TABLE transactions (
