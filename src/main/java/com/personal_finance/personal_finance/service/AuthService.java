@@ -92,7 +92,7 @@ public class AuthService {
                 .build();
         refreshTokenRepository.save(newRefreshToken);
 
-        return new AuthResponse(accessToken, refreshToken, savedUser.getId(), savedUser.getEmail());
+        return new AuthResponse(accessToken, refreshToken, savedUser.getEmail());
     }
 
     @Transactional
@@ -124,7 +124,7 @@ public class AuthService {
         String accessToken = jwtUtils.generateAccessToken(savedAdmin.getEmail());
         String refreshTokenString = jwtUtils.generateRefreshToken(savedAdmin.getEmail());
 
-        return new AuthResponse(accessToken, refreshTokenString, savedAdmin.getId(), savedAdmin.getEmail());
+        return new AuthResponse(accessToken, refreshTokenString,savedAdmin.getEmail());
     }
 
     @Transactional
@@ -159,7 +159,7 @@ public class AuthService {
             refreshTokenRepository.save(savedRefreshToken);
 
 
-            return new AuthResponse(accessToken, refreshTokenString, user.getId(), user.getEmail());
+            return new AuthResponse(accessToken, refreshTokenString, user.getEmail());
         } catch (AuthenticationException e) {
             throw e;
         }
@@ -214,7 +214,7 @@ public class AuthService {
                     // return new AuthResponse(newAccessToken, newRefreshTokenString, user.getId(), user.getEmail());
 
 
-                    return new AuthResponse(newAccessToken, refreshTokenString, user.getId(), user.getEmail()); // Return new access token with existing refresh token
+                    return new AuthResponse(newAccessToken, refreshTokenString, user.getEmail()); // Return new access token with existing refresh token
                 })
                 .orElseThrow(() -> new InvalidRefreshTokenException("Refresh token not found."));
     }
