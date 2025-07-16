@@ -35,7 +35,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
-            userEmail = jwtUtils.validateToken(token); // Extract email from token
+            userEmail = jwtUtils.validateToken(token);
         }
 
         if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {

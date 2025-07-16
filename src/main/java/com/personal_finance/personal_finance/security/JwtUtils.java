@@ -27,20 +27,19 @@ public class JwtUtils {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
-    @Value("${JWT_ACCESS_EXPIRATION}")
+    @Value("${jwt.access.expiration}")
     private long jwtAccessExpirationMs;
 
-    @Value("${JWT_REFRESH_EXPIRATION}")
+    @Value("${jwt.refresh.expiration}")
     private long jwtRefreshExpirationMs;
 
 
     private final TokenBlacklistService tokenBlacklistService;
-    private final RedisTemplate<String, String> redisTemplate;
 
-    public JwtUtils(TokenBlacklistService tokenBlacklistService, RedisTemplate<String, String> redisTemplate) {
+    public JwtUtils(TokenBlacklistService tokenBlacklistService) {
         this.tokenBlacklistService = tokenBlacklistService;
-        this.redisTemplate = redisTemplate;
     }
+
 
     private SecretKey getKey() {
         byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);

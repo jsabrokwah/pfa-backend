@@ -16,22 +16,20 @@ public class PotMapper {
         }
         return new PotResponse(
                 pot.getId(),
-                pot.getUser() != null ? pot.getUser().getId() : null, // Include userId
+                pot.getUser() != null ? pot.getUser().getId() : null,
                 pot.getName(),
                 pot.getTargetAmount(),
                 pot.getCurrentAmount(),
                 pot.getColorTag(),
                 pot.getStartDate(),
                 pot.getEndDate(),
-                pot.getStatus(), // Ensure this matches your Pot entity's field name for status
+                pot.getStatus(),
                 pot.getCreatedAt(),
                 pot.getUpdatedAt()
         );
     }
 
-    // Converts a PotRequest DTO to a Pot entity
-    // Note: User entity, currentAmount, and creation timestamps will be set in the service layer.
-    public Pot toEntity(PotRequest request) {
+   public Pot toEntity(PotRequest request) {
         if (request == null) {
             return null;
         }
@@ -41,10 +39,7 @@ public class PotMapper {
                 .startDate(request.startDate())
                 .createdAt(request.startDate())
                 .updatedAt(request.endDate())
-                .status(request.status()) // Initial status from request
-                // currentAmount initialized in @PrePersist or service
-                // createdAt and updatedAt handled by @PrePersist/@PreUpdate
-                // User will be set in the service method
+                .status(request.status())
                 .build();
     }
 }

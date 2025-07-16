@@ -18,11 +18,6 @@ public record PotRequest(
         @DecimalMin(value = "0.01", message = "Target amount must be greater than 0")
         BigDecimal targetAmount,
 
-        // Current amount is typically managed by the system (e.g., initialized to 0, updated by transfers)
-        // So, it's not usually part of the initial request.
-        // If you allow setting initial current amount, make it @Nullable or remove validation.
-        // For simplicity, we'll assume it starts at 0 and is managed by transactions.
-
         @NotNull(message = "Color tag ID is required")
         Long colorTagId,
 
