@@ -1,14 +1,20 @@
 package com.personal_finance.personal_finance.controller.transaction;
 
 import com.personal_finance.personal_finance.dto.ApiResponse;
+import com.personal_finance.personal_finance.dto.transaction.request.ProjectedBillFilterRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
+import com.personal_finance.personal_finance.dto.transaction.response.ProjectedBillsResponseDto;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionDataResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.service.transaction.TransactionService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -89,5 +95,21 @@ public class TransactionController {
     public ResponseEntity<ApiResponse<TransactionDataResponse>> getTransactionData() {
         TransactionDataResponse transactionData = transactionService.getTransactionData();
         return ResponseEntity.ok(new ApiResponse<>(true, "Transaction data retrieved successfully", transactionData));
+    }
+
+    @GetMapping("/projected-bills")
+    @Operation(summary = "Get projected recurring bill instances and summary for the authenticated user",
+            description = "Retrieves a paginated list of future recurring bill instances based on recorded recurring transactions. " +
+                    "Includes a summary of due, paid (heuristic), and upcoming bills. " +
+                    "Allows filtering by search keyword, amount range, and projection date range, and optional paid period for summary.")
+
+    public ResponseEntity<ProjectedBillsResponseDto> getProjectedRecurringBills(
+            @Valid @ModelAttribute ProjectedBillFilterRequest filterRequest,
+            @Parameter(description = "Pagination and sorting information for the projected bills list. " +
+                    "Format: page=<number>&size=<number>&sort=<field>,<direction>.")
+            Pageable pageable
+    ) {
+        ProjectedBillsResponseDto response = transactionService.getProjectedRecurringBills(filterRequest, pageable);
+        return ResponseEntity.ok(response);
     }
 }
