@@ -120,7 +120,7 @@ public class TransactionController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteTransaction(@PathVariable Long id) {
         transactionService.deleteTransaction(id);
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(new ApiResponse<>(true, "Transaction deleted successfully", null));
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Transaction deleted successfully"));
     }
 
     @Operation(summary = "Get aggregated transaction data",
@@ -136,13 +136,13 @@ public class TransactionController {
             description = "Retrieves a paginated list of future recurring bill instances based on recorded recurring transactions. " +
                     "Allows filtering by search keyword, amount range, and projection date range, and optional paid period for summary.")
 
-    public ResponseEntity<ProjectedBillsResponseDto> getProjectedRecurringBills(
+    public ResponseEntity<ApiResponse<ProjectedBillsResponseDto>> getProjectedRecurringBills(
             @Valid @ModelAttribute ProjectedBillFilterRequest filterRequest,
             @Parameter(description = "Pagination and sorting information for the projected bills list. " +
                     "Format: page=<number>&size=<number>&sort=<field>,<direction>.")
             Pageable pageable
     ) {
         ProjectedBillsResponseDto response = transactionService.getProjectedRecurringBills(filterRequest, pageable);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(new ApiResponse<>(true, "Projected bills", response));
     }
 }

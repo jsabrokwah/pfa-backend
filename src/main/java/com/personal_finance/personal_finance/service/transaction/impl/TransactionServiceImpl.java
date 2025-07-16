@@ -12,6 +12,7 @@ import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.transaction.TransactionMapper;
 import com.personal_finance.personal_finance.repository.CategoryRepository;
+import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.repository.transaction.TransactionRepository;
 import com.personal_finance.personal_finance.repository.transaction.specification.TransactionSpecification;
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
@@ -24,6 +25,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
 
@@ -47,10 +49,12 @@ public class TransactionServiceImpl implements TransactionService {
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
     private final UserAuthHelperService userAuthHelperService;
+    private final UserRepository userRepository;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
+    @Transactional
     @Override
     public TransactionResponse createTransaction(TransactionCreationRequest requestBody) {
         User user = authService.getCurrentUser();
@@ -62,16 +66,7 @@ public class TransactionServiceImpl implements TransactionService {
             throw new IllegalArgumentException("Transaction type must be specified");
         }
 
-        if(requestBody.transactionType() == TransactionType.EXPENSE) {
-            BigDecimal totalIncome = transactionRepository.sumAmountByUserAndType(user, TransactionType.INCOME);
-
-            BigDecimal totalExpense = transactionRepository.sumAmountByUserAndType(user, TransactionType.EXPENSE);
-
-            BigDecimal balance = totalIncome.subtract(totalExpense);
-            if (requestBody.amount().compareTo(balance) > 0) {
-                throw new IllegalArgumentException("Expense amount exceeds available balance");
-            }
-        }
+        BigDecimal newBalance = getNewBalance(requestBody.transactionType(), user, requestBody.amount());
 
         String transactionImageUrl = null;
         if (requestBody.transactionImageFile() != null && !requestBody.transactionImageFile().isEmpty()) {
@@ -96,9 +91,11 @@ public class TransactionServiceImpl implements TransactionService {
                 .build();
 
         Transaction createdTransaction = transactionRepository.save(transaction);
-        TransactionResponse response = TransactionMapper.toResponse(createdTransaction);
-        return response;
+        user.setCurrentBalance(newBalance);
+        userRepository.save(user);
+        return TransactionMapper.toResponse(createdTransaction);
     }
+
 
     @Override
     public Page<TransactionResponse> getTransactions(
@@ -130,11 +127,14 @@ public class TransactionServiceImpl implements TransactionService {
         return TransactionMapper.toResponse(transaction);
     }
 
+    @Transactional
     @Override
     public TransactionResponse updateTransaction(Long transactionId, TransactionUpdateRequest updateRequest) {
         User currentUser = userAuthHelperService.getCurrentUser();
         Transaction existingTransaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+
+
 
         if (updateRequest.recipientSender() != null) {
             existingTransaction.setRecipientSender(updateRequest.recipientSender());
@@ -198,7 +198,11 @@ public class TransactionServiceImpl implements TransactionService {
             }
         }
 
+        BigDecimal newBalance = getNewBalance(existingTransaction.getType(), currentUser, updateRequest.amount() != null ? updateRequest.amount() : existingTransaction.getAmount());
+
         Transaction updatedTransaction = transactionRepository.save(existingTransaction);
+        currentUser.setCurrentBalance(newBalance);
+        userRepository.save(currentUser);
         TransactionResponse responseDto = TransactionMapper.toResponse(updatedTransaction);
         return responseDto;
     }
@@ -209,6 +213,12 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction transaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
 
+        if(transaction.getType() == TransactionType.INCOME) {
+            currentUser.setCurrentBalance(currentUser.getCurrentBalance().subtract(transaction.getAmount()));
+        } else if (transaction.getType() == TransactionType.EXPENSE) {
+            currentUser.setCurrentBalance(currentUser.getCurrentBalance().add(transaction.getAmount()));
+        }
+
         if (transaction.getTransactionImage() != null) {
             try {
                  deleteImage(transaction.getTransactionImage());
@@ -218,6 +228,7 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         transactionRepository.delete(transaction);
+        userRepository.save(currentUser);
     }
 
     @Override
@@ -229,6 +240,8 @@ public class TransactionServiceImpl implements TransactionService {
         BigDecimal totalExpense = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.EXPENSE);
 
         BigDecimal balance = totalIncome.subtract(totalExpense);
+        currentUser.setCurrentBalance(balance);
+        userRepository.save(currentUser);
 
         return new TransactionDataResponse(
                 balance,
@@ -305,6 +318,21 @@ public class TransactionServiceImpl implements TransactionService {
                 .summary(summary)
                 .build();
     }
+
+
+    private static BigDecimal getNewBalance(TransactionType transactionType, User user, BigDecimal amount) {
+        BigDecimal newBalance = user.getCurrentBalance();
+        if (transactionType == TransactionType.INCOME) {
+            newBalance = newBalance.add(amount);
+        } else if (transactionType == TransactionType.EXPENSE) {
+            if (amount.compareTo(newBalance) > 0) {
+                throw new IllegalArgumentException("Expense amount exceeds available balance");
+            }
+            newBalance = newBalance.subtract(amount);
+        }
+        return newBalance;
+    }
+
 
     private ProjectedBillsSummaryDto calculateProjectedBillsSummary(
             List<ProjectedBillDto> allProjectedBills,
