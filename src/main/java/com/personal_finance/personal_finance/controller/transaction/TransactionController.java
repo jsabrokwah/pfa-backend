@@ -4,7 +4,6 @@ import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.transaction.request.ProjectedBillFilterRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
-import com.personal_finance.personal_finance.dto.transaction.response.CustomApiResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.ProjectedBillsResponseDto;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionDataResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
@@ -12,9 +11,6 @@ import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.service.transaction.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,20 +34,22 @@ public class TransactionController {
     @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Create a new transaction with optional image upload (multipart/form-data)",
             description = "Use this for transactions with file attachments. Fields are sent as form-data.")
-    public ResponseEntity<CustomApiResponse<TransactionResponse>> createTransactionWithFile(@Valid @ModelAttribute TransactionCreationRequest requestBody
+    public ResponseEntity<ApiResponse<TransactionResponse>> createTransactionWithFile(@Valid @ModelAttribute TransactionCreationRequest requestBody
                                                                                     ){
-        CustomApiResponse<TransactionResponse> response = transactionService.createTransaction(requestBody);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        TransactionResponse response = transactionService.createTransaction(requestBody);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Transaction created successfully", response));
     }
 
     @PostMapping(consumes = {MediaType.APPLICATION_JSON_VALUE})
     @Operation(summary = "Create a new transaction (JSON)",
             description = "Use this for transactions without image uploads. Fields are sent as JSON in the body.")
-    public ResponseEntity<CustomApiResponse<TransactionResponse>> createTransactionJson(@Valid @RequestBody TransactionCreationRequest requestBody
+    public ResponseEntity<ApiResponse<TransactionResponse>> createTransactionJson(@Valid @RequestBody TransactionCreationRequest requestBody
     ){
-        CustomApiResponse<TransactionResponse> response = transactionService.createTransaction(requestBody);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        TransactionResponse response = transactionService.createTransaction(requestBody);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Transaction created successfully", response));
     }
+
+
 
     @Operation(summary = "Get all transactions for the authenticated user",
             description = "Retrieves a paginated and filterable list of transactions.")
@@ -96,25 +94,25 @@ public class TransactionController {
     @PatchMapping(value = "/{id}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Update an already existing transaction with optional image upload (multipart/form-data)",
             description = "Use this for transactions with file attachments. Fields are sent as form-data.")
-    public ResponseEntity<CustomApiResponse<TransactionResponse>> updateTransactionWithFile(
+    public ResponseEntity<ApiResponse<TransactionResponse>> updateTransactionWithFile(
             @Parameter(description = "ID of the transaction to update", example = "1")
             @PathVariable Long id,
             @Valid @ModelAttribute TransactionUpdateRequest updateRequest
     ) {
-        CustomApiResponse<TransactionResponse> response = transactionService.updateTransaction(id, updateRequest);
-        return ResponseEntity.ok(response);
+        TransactionResponse response = transactionService.updateTransaction(id, updateRequest);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Transaction updated successfully", response));
     }
 
     @PatchMapping(value = "/{id}", consumes = {MediaType.APPLICATION_JSON_VALUE})
     @Operation(summary = "Update an already existing transaction (JSON)",
             description = "Use this for transactions without image uploads. Fields are sent as JSON in the body.")
-    public ResponseEntity<CustomApiResponse<TransactionResponse>> updateTransactionJson(
+    public ResponseEntity<ApiResponse<TransactionResponse>> updateTransactionJson(
             @Parameter(description = "ID of the transaction to update", example = "1")
             @PathVariable Long id,
             @Valid @RequestBody TransactionUpdateRequest updateRequest
     ) {
-        CustomApiResponse<TransactionResponse> response = transactionService.updateTransaction(id, updateRequest);
-        return ResponseEntity.ok(response);
+        TransactionResponse response = transactionService.updateTransaction(id, updateRequest);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Transaction updated successfully", response));
     }
 
     @Operation(summary = "Delete a transaction",

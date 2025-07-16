@@ -97,7 +97,7 @@ public class CategoryServiceImpl implements CategoryService {
 
         if (categoryRepository.findByName(capitalizedCategoryName).isPresent() &&
                 categoryRepository.findByName(capitalizedCategoryName).get().getUser() == null) {
-            throw new DuplicateResourceException("A system-defined category with the name '" + capitalizedCategoryName + "' already exists.");
+            throw new DuplicateResourceException("Category with the name '" + capitalizedCategoryName + "' already exists.");
         }
 
     }

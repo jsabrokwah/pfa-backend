@@ -25,11 +25,11 @@ CREATE TABLE categories (
                             FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
-INSERT INTO categories (name, is_custom, user_id) VALUES
-                                                      ('Food', FALSE, NULL),
-                                                      ('Transport', FALSE, NULL),
-                                                      ('Salary', FALSE, NULL),
-                                                      ('Utilities', FALSE, NULL);
+INSERT INTO categories (name, is_custom, user_id, created_at, updated_at) VALUES
+                                                                              ('Food', FALSE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+                                                                              ('Transport', FALSE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+                                                                              ('Salary', FALSE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+                                                                              ('Utilities', FALSE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 ----------------------------------------------------------------------
 

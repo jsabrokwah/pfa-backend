@@ -52,7 +52,7 @@ public class TransactionServiceImpl implements TransactionService {
     private String uploadDir;
 
     @Override
-    public CustomApiResponse<TransactionResponse> createTransaction(TransactionCreationRequest requestBody) {
+    public TransactionResponse createTransaction(TransactionCreationRequest requestBody) {
         User user = authService.getCurrentUser();
 
         Category category = categoryRepository.findById(requestBody.categoryId())
@@ -97,7 +97,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         Transaction createdTransaction = transactionRepository.save(transaction);
         TransactionResponse response = TransactionMapper.toResponse(createdTransaction);
-        return CustomApiResponse.success(response);
+        return response;
     }
 
     @Override
@@ -131,7 +131,7 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
-    public CustomApiResponse<TransactionResponse> updateTransaction(Long transactionId, TransactionUpdateRequest updateRequest) {
+    public TransactionResponse updateTransaction(Long transactionId, TransactionUpdateRequest updateRequest) {
         User currentUser = userAuthHelperService.getCurrentUser();
         Transaction existingTransaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
@@ -200,7 +200,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         Transaction updatedTransaction = transactionRepository.save(existingTransaction);
         TransactionResponse responseDto = TransactionMapper.toResponse(updatedTransaction);
-        return CustomApiResponse.success(responseDto);
+        return responseDto;
     }
 
     @Override
