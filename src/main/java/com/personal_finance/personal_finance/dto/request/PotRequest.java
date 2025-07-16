@@ -23,9 +23,8 @@ public record PotRequest(
         // If you allow setting initial current amount, make it @Nullable or remove validation.
         // For simplicity, we'll assume it starts at 0 and is managed by transactions.
 
-        @NotBlank(message = "Theme color cannot be empty")
-        @Size(max = 20, message = "Theme color must be a valid format (e.g., #RRGGBB)")
-        String themeColor, // Storing as hex string
+        @NotNull(message = "Color tag ID is required")
+        Long colorTagId,
 
         @NotNull(message = "Start date cannot be null")
         LocalDateTime startDate,
