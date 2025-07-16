@@ -38,6 +38,7 @@ public class PotMapper {
         return Pot.builder()
                 .name(request.name())
                 .targetAmount(request.targetAmount())
+                .startDate(request.startDate())
                 .createdAt(request.startDate())
                 .updatedAt(request.endDate())
                 .status(request.status()) // Initial status from request
