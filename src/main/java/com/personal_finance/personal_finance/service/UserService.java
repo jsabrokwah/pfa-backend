@@ -95,7 +95,7 @@ public class UserService {
         }
 
         User user = getUser(userId);
-        refreshTokenRepository.deleteByUser(user); // Assuming you have a method like this in your RefreshTokenRepository
+        refreshTokenRepository.deleteByUser(user);
         userRepository.deleteById(userId);
         log.info("User with ID {} deleted successfully.", userId);
     }

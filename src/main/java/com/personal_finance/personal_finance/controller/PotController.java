@@ -27,13 +27,12 @@ public class PotController {
 
     private final PotService potService;
 
-    // Helper to get the current authenticated user's ID
     private Long getCurrentUserId(Authentication authentication) {
         return ((AuthUser) authentication.getPrincipal()).getId();
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('USER')") // Only authenticated users can create pots
+    @PreAuthorize("hasAuthority('USER')")
     public ResponseEntity<ApiResponse<PotResponse>> createPot(
             @Valid @RequestBody PotRequest request,
             Authentication authentication) {
@@ -57,7 +56,7 @@ public class PotController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('USER')") // User can view all their pots
+    @PreAuthorize("hasAuthority('USER')")
     public ResponseEntity<ApiResponse<List<PotResponse>>> getAllPots(
             Authentication authentication) {
         Long userId = getCurrentUserId(authentication);
@@ -96,7 +95,7 @@ public class PotController {
     @PreAuthorize("hasAuthority('USER') and @potService.isOwner(#potId, principal.id)")
     public ResponseEntity<ApiResponse<PotResponse>> addFundsToPot(
             @PathVariable Long potId,
-            @RequestBody PotTransactionRequest potTransactionRequest, // Using Map for simple amount
+            @RequestBody PotTransactionRequest potTransactionRequest,
             Authentication authentication) {
         Long userId = getCurrentUserId(authentication);
         log.info("Adding funds to pot {} for user ID {}. Amount: {}", potId, userId, potTransactionRequest.amount());
@@ -109,7 +108,7 @@ public class PotController {
     @PreAuthorize("hasAuthority('USER') and @potService.isOwner(#potId, principal.id)")
     public ResponseEntity<ApiResponse<PotResponse>> withdrawFundsFromPot(
             @PathVariable Long potId,
-            @RequestBody PotTransactionRequest potTransactionRequest, // Using Map for simple amount
+            @RequestBody PotTransactionRequest potTransactionRequest,
             Authentication authentication) {
         Long userId = getCurrentUserId(authentication);
         log.info("Withdrawing funds from pot {} for user ID {}. Amount: {}", potId, userId, potTransactionRequest.amount());

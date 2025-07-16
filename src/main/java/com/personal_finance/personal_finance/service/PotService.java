@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 public class PotService {
 
     private final PotRepository potRepository;
-    private final UserRepository userRepository; // To link pot to user
+    private final UserRepository userRepository;
     private final PotMapper potMapper;
     private final UserService userService;
     private final ColorTagService colorTagService;
@@ -37,7 +37,6 @@ public class PotService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId));
 
-        // Optional: Check for duplicate pot name for the same user
         if (potRepository.findByNameAndUser_Id(request.name(), userId).isPresent()) {
             throw new DuplicatePotException("Pot with name '" + request.name() + "' already exists for this user.");
         }
@@ -47,12 +46,9 @@ public class PotService {
         Pot pot = potMapper.toEntity(request);
         pot.setUser(user);
         pot.setColorTag(colorTag);
-        // currentAmount is initialized to 0.00 in @PrePersist in Pot entity,
-        // or ensure it's explicitly set to 0 here if not using @PrePersist for it.
         if (pot.getCurrentAmount() == null) {
             pot.setCurrentAmount(BigDecimal.ZERO);
         }
-        // Status is set from request or defaulted in @PrePersist
 
         Pot savedPot = potRepository.save(pot);
         log.info("Pot '{}' created for user ID {}.", savedPot.getName(), userId);
@@ -82,7 +78,6 @@ public class PotService {
         Pot existingPot = potRepository.findByIdAndUser_Id(potId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID: " + potId + " or does not belong to user."));
 
-        // Optional: Check for duplicate name if the name is being changed
         if (!existingPot.getName().equals(request.name()) &&
                 potRepository.findByNameAndUser_Id(request.name(), userId).isPresent()) {
             throw new DuplicatePotException("Pot with name '" + request.name() + "' already exists for this user.");
@@ -107,15 +102,12 @@ public class PotService {
         Pot potToDelete = potRepository.findByIdAndUser_Id(potId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID: " + potId + " or does not belong to user."));
 
-        // TODO: Important: Handle funds remaining in the pot before deletion.
-        // Option 1 (Recommended): Move remaining funds back to user's main balance.
         if (potToDelete.getCurrentAmount().compareTo(BigDecimal.ZERO) > 0) {
             userService.updateBalance(userId, potToDelete.getCurrentAmount()); // Add funds back to user's main balance
             log.info("Moved remaining {} from pot {} back to user {}'s main balance before deletion.",
                     potToDelete.getCurrentAmount(), potId, userId);
         }
-        // Option 2: Disallow deletion if funds exist (throw an error).
-        // Option 3: Simply delete the pot and effectively "lose" the funds (NOT RECOMMENDED).
+
 
         potRepository.delete(potToDelete);
         log.info("Pot {} deleted for user ID {}.", potId, userId);
@@ -130,7 +122,6 @@ public class PotService {
         Pot pot = potRepository.findByIdAndUser_Id(potId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID: " + potId + " or does not belong to user."));
 
-        // Deduct from user's main balance
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId)); // Should not happen if pot exists for user
 
@@ -138,10 +129,9 @@ public class PotService {
             throw new InsufficientFundsException("Insufficient funds in your main balance to add to this pot.");
         }
 
-        userService.updateBalance(userId, amount.negate()); // Deduct from user's balance
-        pot.setCurrentAmount(pot.getCurrentAmount().add(amount)); // Add to pot's balance
+        userService.updateBalance(userId, amount.negate());
+        pot.setCurrentAmount(pot.getCurrentAmount().add(amount));
 
-        // Optional: Update pot status if target reached
         if (pot.getCurrentAmount().compareTo(pot.getTargetAmount()) >= 0) {
             pot.setStatus(PotStatus.COMPLETED);
             log.info("Pot {} for user {} completed as target amount reached.", potId, userId);
@@ -165,11 +155,9 @@ public class PotService {
             throw new InsufficientFundsException("Insufficient funds in pot " + pot.getName() + " to withdraw.");
         }
 
-        // Add to user's main balance
-        userService.updateBalance(userId, amount); // Add funds to user's main balance
-        pot.setCurrentAmount(pot.getCurrentAmount().subtract(amount)); // Deduct from pot's balance
+        userService.updateBalance(userId, amount);
+        pot.setCurrentAmount(pot.getCurrentAmount().subtract(amount));
 
-        // Optional: Revert status if funds fall below target after withdrawal
         if (pot.getStatus() == PotStatus.COMPLETED && pot.getCurrentAmount().compareTo(pot.getTargetAmount()) < 0) {
             pot.setStatus(PotStatus.ACTIVE);
             log.info("Pot {} for user {} reverted to ACTIVE status.", potId, userId);

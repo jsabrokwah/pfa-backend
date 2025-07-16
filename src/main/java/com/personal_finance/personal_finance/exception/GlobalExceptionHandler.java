@@ -29,11 +29,11 @@ public class GlobalExceptionHandler {
             errors.put(fieldName, errorMessage);
         });
 
-        String detailedMessage = errors.toString(); // Simple way, can be formatted better
+        String detailedMessage = errors.toString();
 
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.BAD_REQUEST,
-                "Validation failed: " + detailedMessage, // More descriptive message
+                "Validation failed: " + detailedMessage,
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
@@ -61,11 +61,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> handleAuthenticationException(AuthenticationException ex, HttpServletRequest request) {
-        System.err.println("Authentication failed: " + ex.getMessage()); // Log internal error details
+        System.err.println("Authentication failed: " + ex.getMessage());
 
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.UNAUTHORIZED,
-                "Invalid email or password", // Generic message for security
+                "Invalid email or password",
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
@@ -140,16 +140,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex, HttpServletRequest request) {
         System.err.println("An unexpected error occurred: " + ex.getMessage());
-        ex.printStackTrace(); // Log stack trace for debugging
 
         ErrorResponse errorResponse = new ErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(), // Set status to 500
-                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), // Set reason phrase
-                "An unexpected server error occurred.", // Generic message for unknown errors
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
+                "An unexpected server error occurred.",
                 LocalDateTime.now(),
                 request.getRequestURI()
         );
-        // Ensure to return INTERNAL_SERVER_ERROR for generic exceptions
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
     }
 

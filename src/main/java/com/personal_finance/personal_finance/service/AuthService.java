@@ -195,24 +195,7 @@ public class AuthService {
                     User user = userRepository.findByEmail(username)
                             .orElseThrow(() -> new UsernameNotFoundException("User not found from refresh token: " + username));
 
-                    // Generate a new access token
                     String newAccessToken = jwtUtils.generateAccessToken(user.getEmail());
-
-                    // OPTIONAL: Implement Refresh Token Rotation (generate a new refresh token and invalidate the old one)
-                    // This enhances security by making refresh tokens single-use.
-                    // For now, we'll just return a new access token.
-                    // If you want rotation, uncomment and adjust the following:
-                    // refreshToken.setRevoked(true); // Invalidate old refresh token
-                    // refreshTokenRepository.save(refreshToken);
-                    // String newRefreshTokenString = jwtService.generateRefreshToken(user.getEmail());
-                    // RefreshToken newRefreshToken = RefreshToken.builder()
-                    //        .token(newRefreshTokenString)
-                    //        .user(user)
-                    //        .expiryDate(jwtService.extractAllClaims(newRefreshTokenString).getExpiration().toInstant())
-                    //        .build();
-                    // refreshTokenRepository.save(newRefreshToken);
-                    // return new AuthResponse(newAccessToken, newRefreshTokenString, user.getId(), user.getEmail());
-
 
                     return new AuthResponse(newAccessToken, refreshTokenString, user.getEmail()); // Return new access token with existing refresh token
                 })

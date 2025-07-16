@@ -10,7 +10,6 @@ import java.util.Date;
 @Service
 public class TokenBlacklistService {
 
-    // RedisTemplate for String keys and String values (JWTs)
     private final RedisTemplate<String, String> redisTemplate;
 
     public TokenBlacklistService(RedisTemplate<String, String> redisTemplate) {
@@ -28,12 +27,9 @@ public class TokenBlacklistService {
             Instant now = Instant.now();
             Instant expiryInstant = expiration.toInstant();
 
-            // Only blacklist if the token is not already expired
             if (expiryInstant.isAfter(now)) {
-                // Calculate time until expiration
                 Duration durationUntilExpiration = Duration.between(now, expiryInstant);
                 redisTemplate.opsForValue().set(token, "blacklisted", durationUntilExpiration);
-                // "blacklisted" is just a dummy value, the key's presence is what matters
             }
         }
     }
@@ -48,9 +44,6 @@ public class TokenBlacklistService {
         if (token == null || token.isEmpty()) {
             return false;
         }
-        // If the key exists in Redis, it means it's blacklisted and not yet expired.
         return redisTemplate.hasKey(token);
     }
-
-    // The cleanup scheduler is no longer needed as Redis handles TTL automatically.
 }
