@@ -2,6 +2,7 @@ package com.personal_finance.personal_finance.service;
 
 import com.personal_finance.personal_finance.dto.request.PotRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.PotResponse;
+import com.personal_finance.personal_finance.entity.ColorTag;
 import com.personal_finance.personal_finance.entity.Pot;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.enums.PotStatus;
@@ -28,7 +29,8 @@ public class PotService {
     private final PotRepository potRepository;
     private final UserRepository userRepository; // To link pot to user
     private final PotMapper potMapper;
-    private final UserService userService; // To interact with user's main balance
+    private final UserService userService;
+    private final ColorTagService colorTagService;
 
     @Transactional
     public PotResponse createPot(PotRequest request, Long userId) {
@@ -40,8 +42,11 @@ public class PotService {
             throw new DuplicatePotException("Pot with name '" + request.name() + "' already exists for this user.");
         }
 
+        ColorTag colorTag = colorTagService.getColorTagById(request.colorTagId());
+
         Pot pot = potMapper.toEntity(request);
         pot.setUser(user);
+        pot.setColorTag(colorTag);
         // currentAmount is initialized to 0.00 in @PrePersist in Pot entity,
         // or ensure it's explicitly set to 0 here if not using @PrePersist for it.
         if (pot.getCurrentAmount() == null) {
@@ -83,9 +88,11 @@ public class PotService {
             throw new DuplicatePotException("Pot with name '" + request.name() + "' already exists for this user.");
         }
 
+        ColorTag colorTag = colorTagService.getColorTagById(request.colorTagId());
+
         existingPot.setName(request.name());
         existingPot.setTargetAmount(request.targetAmount());
-        existingPot.setThemeColor(request.themeColor());
+        existingPot.setColorTag(colorTag);
         existingPot.setStartDate(request.startDate());
         existingPot.setEndDate(request.endDate());
         existingPot.setStatus(request.status());

@@ -12,7 +12,7 @@ public record PotResponse(
         String name,
         BigDecimal targetAmount,
         BigDecimal currentAmount,
-        String themeColor,
+        com.personal_finance.personal_finance.entity.ColorTag colorTag,
         LocalDateTime startDate,
         LocalDateTime endDate,
         PotStatus status,

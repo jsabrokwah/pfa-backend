@@ -20,7 +20,7 @@ public class PotMapper {
                 pot.getName(),
                 pot.getTargetAmount(),
                 pot.getCurrentAmount(),
-                pot.getThemeColor(),
+                pot.getColorTag(),
                 pot.getStartDate(),
                 pot.getEndDate(),
                 pot.getStatus(), // Ensure this matches your Pot entity's field name for status
@@ -38,7 +38,6 @@ public class PotMapper {
         return Pot.builder()
                 .name(request.name())
                 .targetAmount(request.targetAmount())
-                .themeColor(request.themeColor())
                 .createdAt(request.startDate())
                 .updatedAt(request.endDate())
                 .status(request.status()) // Initial status from request
