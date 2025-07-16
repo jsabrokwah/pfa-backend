@@ -32,10 +32,10 @@ public class Pot {
     private BigDecimal targetAmount;
 
     @Column(nullable = false, precision = 19, scale = 4)
-    private BigDecimal currentAmount; // Amount currently accumulated in the pot
+    private BigDecimal currentAmount;
 
-    @Column(nullable = false)
-    private String themeColor; // Storing as hex string
+    @ManyToOne(optional = false)
+    private ColorTag colorTag;
 
     @Column(nullable = false)
     private LocalDateTime startDate; // When the pot was started
@@ -57,7 +57,7 @@ public class Pot {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
         if (currentAmount == null) {
-            currentAmount = BigDecimal.ZERO; // Initialize current amount for new pots
+            currentAmount = BigDecimal.ZERO;
         }
     }
 
