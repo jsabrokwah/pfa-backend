@@ -4,12 +4,14 @@ import com.personal_finance.personal_finance.dto.transaction.request.ProjectedBi
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionCreationRequest;
 import com.personal_finance.personal_finance.dto.transaction.request.TransactionUpdateRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.*;
+import com.personal_finance.personal_finance.entity.Budget;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.transaction.TransactionMapper;
+import com.personal_finance.personal_finance.repository.BudgetRepository;
 import com.personal_finance.personal_finance.repository.CategoryRepository;
 import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.repository.transaction.TransactionRepository;
@@ -36,7 +38,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
@@ -49,6 +50,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final UserAuthHelperService userAuthHelperService;
     private final UserRepository userRepository;
     private final S3ImageUploadService imageUpload;
+    private final BudgetRepository budgetRepository;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -65,7 +67,25 @@ public class TransactionServiceImpl implements TransactionService {
             throw new IllegalArgumentException("Transaction type must be specified");
         }
 
+
         BigDecimal newBalance = getNewBalance(requestBody.transactionType(), user, requestBody.amount());
+
+        if(requestBody.transactionType() == TransactionType.EXPENSE && requestBody.budgetId() != null) {
+            Budget budget = budgetRepository.findByUserAndId(user, requestBody.budgetId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Budget not found with ID: " + requestBody.budgetId()));
+
+            if(budget.getTotalSpent() >= budget.getMaxSpending()){
+                throw new IllegalArgumentException("Budget limit exceeded for budget ID: " + requestBody.budgetId());
+            }
+
+            double newSpentAmount = budget.getTotalSpent() + requestBody.amount().doubleValue();
+            if (newSpentAmount > budget.getMaxSpending()) {
+                throw new IllegalArgumentException("Budget limit of " + budget.getMaxSpending() +" exceeded for budget.");
+            }
+            budget.setTotalSpent(newSpentAmount);
+            budgetRepository.save(budget);
+        }
+
 
         String transactionImageUrl = null;
         if (requestBody.transactionImageFile() != null && !requestBody.transactionImageFile().isEmpty()) {
@@ -159,12 +179,12 @@ public class TransactionServiceImpl implements TransactionService {
 
 
         if (updateRequest.removeExistingImage() != null && updateRequest.removeExistingImage()) {
-            deleteImage(existingTransaction.getTransactionImage());
+//            deleteImage(existingTransaction.getTransactionImage());
             existingTransaction.setTransactionImage(null);
         }
 
         if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
-            deleteImage(existingTransaction.getTransactionImage());
+//            deleteImage(existingTransaction.getTransactionImage());
             try {
                 String newImageUrl = imageUpload.saveImage(updateRequest.transactionImageFile(), uploadDir);
                 existingTransaction.setTransactionImage(newImageUrl);
@@ -221,7 +241,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         if (transaction.getTransactionImage() != null) {
             try {
-                 deleteImage(transaction.getTransactionImage());
+//                 deleteImage(transaction.getTransactionImage());
             } catch (Exception e) {
                 throw new RuntimeException("Failed to delete transaction image: " + e.getMessage(), e);
             }

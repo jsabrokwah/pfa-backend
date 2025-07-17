@@ -13,6 +13,7 @@ public class BudgetMapper {
         return new BudgetResponse(
                 budget.getId(),
                 toCategoryResponse(budget.getCategory()),
+                budget.getTotalSpent(),
                 budget.getMaxSpending(),
                 toColorTagResponse(budget.getColorTag()),
                 budget.getCreatedAt()

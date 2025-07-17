@@ -14,17 +14,22 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Table(name = "budgets")
 public class Budget {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
     private Category category;
 
     @Column(nullable = false)
     private Double maxSpending;
+
+    @Column(name = "total_spent", nullable = false)
+    @Builder.Default
+    private Double totalSpent = 0.0;
 
     @ManyToOne(optional = false)
     private ColorTag colorTag;

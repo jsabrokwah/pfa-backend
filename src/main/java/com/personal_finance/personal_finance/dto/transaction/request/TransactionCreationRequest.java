@@ -24,6 +24,8 @@ public record TransactionCreationRequest(
         @NotNull(message = "Category ID is required.")
         Long categoryId,
 
+        Long budgetId,
+
         @NotNull(message = "Amount is required.")
         @DecimalMin(value = "0.01", message = "Amount must be a positive numeric value.")
         BigDecimal amount,
