@@ -4,6 +4,7 @@ import com.personal_finance.personal_finance.exception.securityFilterChainExcept
 import com.personal_finance.personal_finance.exception.securityFilterChainException.JwtAuthenticationEntryPoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -43,8 +44,13 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-resources/**",
                                 "/actuator/**",
-                                "/webjars/**","/api/v1/auth/register", "/api/v1/auth/register/admin", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll() // Public endpoints
+                                "/webjars/**","/api/v1/auth/register", "/api/v1/auth/register/admin",
+                                "/api/v1/auth/login", "/api/v1/auth/refresh",
+                                "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/categories" ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/color-tags" ).permitAll()
                         .anyRequest().authenticated()
+
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
