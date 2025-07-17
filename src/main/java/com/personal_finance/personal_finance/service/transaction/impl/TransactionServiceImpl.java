@@ -80,7 +80,7 @@ public class TransactionServiceImpl implements TransactionService {
 
             double newSpentAmount = budget.getTotalSpent() + requestBody.amount().doubleValue();
             if (newSpentAmount > budget.getMaxSpending()) {
-                throw new IllegalArgumentException("Budget limit exceeded for budget ID: " + requestBody.budgetId());
+                throw new IllegalArgumentException("Budget limit of " + budget.getMaxSpending() +" exceeded for budget.");
             }
             budget.setTotalSpent(newSpentAmount);
             budgetRepository.save(budget);
@@ -179,12 +179,12 @@ public class TransactionServiceImpl implements TransactionService {
 
 
         if (updateRequest.removeExistingImage() != null && updateRequest.removeExistingImage()) {
-            deleteImage(existingTransaction.getTransactionImage());
+//            deleteImage(existingTransaction.getTransactionImage());
             existingTransaction.setTransactionImage(null);
         }
 
         if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
-            deleteImage(existingTransaction.getTransactionImage());
+//            deleteImage(existingTransaction.getTransactionImage());
             try {
                 String newImageUrl = imageUpload.saveImage(updateRequest.transactionImageFile(), uploadDir);
                 existingTransaction.setTransactionImage(newImageUrl);
@@ -241,7 +241,7 @@ public class TransactionServiceImpl implements TransactionService {
 
         if (transaction.getTransactionImage() != null) {
             try {
-                 deleteImage(transaction.getTransactionImage());
+//                 deleteImage(transaction.getTransactionImage());
             } catch (Exception e) {
                 throw new RuntimeException("Failed to delete transaction image: " + e.getMessage(), e);
             }
