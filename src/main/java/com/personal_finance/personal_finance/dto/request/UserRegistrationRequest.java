@@ -6,12 +6,11 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UserRegistrationRequest(
-        @NotBlank(message = "Full name is required")
-        @Pattern(
-                regexp = "^[a-zA-Z]+\\s[a-zA-Z]+$",
-                message = "Full name must be exactly 2 words (e.g., 'John Doe')"
-        )
-        String fullName,
+        @NotBlank(message = "Name is required")
+        String firstName,
+
+        @NotBlank(message = "Name is required")
+        String lastName,
 
         @NotBlank(message = "Email is required")
         @Email(message = "Invalid email format")

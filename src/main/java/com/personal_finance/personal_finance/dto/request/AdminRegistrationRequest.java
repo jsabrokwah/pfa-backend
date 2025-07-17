@@ -7,10 +7,6 @@ import jakarta.validation.constraints.Size;
 
 public record AdminRegistrationRequest(
         @NotBlank(message = "Full name is required")
-        @Pattern(
-                regexp = "^[a-zA-Z]+\\s[a-zA-Z]+$",
-                message = "Full name must be exactly 2 words (e.g., 'John Doe')"
-        )
         String fullName,
 
         @NotBlank(message = "Email is required")
