@@ -1,6 +1,7 @@
 package com.personal_finance.personal_finance.entity.transaction;
 
 
+import com.personal_finance.personal_finance.entity.Budget;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.enums.transaction.TransactionFrequency;
@@ -27,6 +28,10 @@ public class Transaction {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
+
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "budget_id", referencedColumnName = "id", unique = true)
+    private Budget budget;
 
     @Column(name = "recipient_sender", nullable = false)
     private String recipientSender;

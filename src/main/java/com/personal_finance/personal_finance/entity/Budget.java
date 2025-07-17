@@ -26,6 +26,10 @@ public class Budget {
     @Column(nullable = false)
     private Double maxSpending;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private Double totalSpent = 0.0;
+
     @ManyToOne(optional = false)
     private ColorTag colorTag;
 
