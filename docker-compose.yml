@@ -1,5 +1,10 @@
+version: '3.8'
+
 services:
   personal-finance-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
     image: personal_finance_app:latest
     container_name: personal-finance-app
     restart: unless-stopped
