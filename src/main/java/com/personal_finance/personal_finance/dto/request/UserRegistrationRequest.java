@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UserRegistrationRequest(
-        @NotBlank(message = "Full name is required")
+        @NotBlank(message = "Name is required")
         String fullName,
 
         @NotBlank(message = "Email is required")
