@@ -28,7 +28,6 @@ public class CategoryServiceImpl implements CategoryService {
 
 
     @Override
-    @PreAuthorize("isAuthenticated()")
     public List<CategoryResponse> getAllCategories() {
         List<Category> categories = categoryRepository.findAll();
 

@@ -1,13 +1,18 @@
 package com.personal_finance.personal_finance.controller;
 
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.personal_finance.personal_finance.dto.ApiResponse;
+import com.personal_finance.personal_finance.dto.BudgetColorSummary;
+import com.personal_finance.personal_finance.dto.BudgetOverview;
 import com.personal_finance.personal_finance.dto.request.BudgetRequest;
 import com.personal_finance.personal_finance.dto.BudgetResponse;
+import com.personal_finance.personal_finance.security.AuthUser;
 import com.personal_finance.personal_finance.service.BudgetService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,17 +36,46 @@ public class BudgetController {
                 budgets
         ));
     }
+    @GetMapping("/overview")
+    public ResponseEntity<ApiResponse<List<BudgetOverview>>> getBudgetOverview() throws JsonProcessingException {
+        AuthUser authUser = (AuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        List<BudgetOverview> data = budgetService.getBudgetSummaries(authUser.getId());
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(
+                true,
+                "success",
+                data
+        ));
+    }
+
+    @GetMapping("/chart")
+    public ResponseEntity<ApiResponse<BudgetColorSummary>>  getBudgetChart() throws JsonProcessingException {
+        AuthUser authUser = (AuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        BudgetColorSummary budgetColorSummary = budgetService.getBudgetColorSummary(authUser.getId());
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(
+                true,
+                "Success",
+                budgetColorSummary
+        ));
+    }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<Void>> createBudget(@RequestBody BudgetRequest budgetRequest) {
-       budgetService.createBudget(budgetRequest);
-       return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Budget created successfully"));
+    public ResponseEntity<ApiResponse<BudgetResponse>> createBudget(@RequestBody BudgetRequest budgetRequest) {
+        BudgetResponse budgetResponse = budgetService.createBudget(budgetRequest);
+       return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(
+               true,
+               "Budget created successfully",
+               budgetResponse
+       ));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> updateBudget(@PathVariable Long id, @Valid @RequestBody BudgetRequest budgetRequest) {
-        budgetService.updateBudget(id, budgetRequest);
-        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Budget updated successfully"));
+    public ResponseEntity<ApiResponse<BudgetResponse>> updateBudget(@PathVariable Long id, @Valid @RequestBody BudgetRequest budgetRequest) {
+        BudgetResponse budgetResponse = budgetService.updateBudget(id, budgetRequest);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(
+                true,
+                "Budget updated successfully",
+                budgetResponse
+        ));
     }
 
     @DeleteMapping("/{id}")

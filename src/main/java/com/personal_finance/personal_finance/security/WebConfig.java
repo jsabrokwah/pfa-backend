@@ -11,10 +11,13 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("${app.base-url}")
     private String appBaseUrl;
 
+    @Value("${app.backend-url}")
+    private String BACKEND_URL;
+
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins(appBaseUrl)
+                .allowedOrigins(appBaseUrl, BACKEND_URL, "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com/")
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type")
                 .allowCredentials(true);
