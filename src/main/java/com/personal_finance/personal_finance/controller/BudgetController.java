@@ -59,15 +59,23 @@ public class BudgetController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<Void>> createBudget(@RequestBody BudgetRequest budgetRequest) {
-       budgetService.createBudget(budgetRequest);
-       return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Budget created successfully"));
+    public ResponseEntity<ApiResponse<BudgetResponse>> createBudget(@RequestBody BudgetRequest budgetRequest) {
+        BudgetResponse budgetResponse = budgetService.createBudget(budgetRequest);
+       return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(
+               true,
+               "Budget created successfully",
+               budgetResponse
+       ));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> updateBudget(@PathVariable Long id, @Valid @RequestBody BudgetRequest budgetRequest) {
-        budgetService.updateBudget(id, budgetRequest);
-        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "Budget updated successfully"));
+    public ResponseEntity<ApiResponse<BudgetResponse>> updateBudget(@PathVariable Long id, @Valid @RequestBody BudgetRequest budgetRequest) {
+        BudgetResponse budgetResponse = budgetService.updateBudget(id, budgetRequest);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(
+                true,
+                "Budget updated successfully",
+                budgetResponse
+        ));
     }
 
     @DeleteMapping("/{id}")

@@ -17,7 +17,6 @@ import com.personal_finance.personal_finance.repository.BudgetRepository;
 import com.personal_finance.personal_finance.security.AuthUser;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -60,7 +59,7 @@ public class BudgetServiceImpl implements BudgetService {
 
     @Override
     @PreAuthorize("isAuthenticated()")
-    public void createBudget(BudgetRequest budgetRequest) {
+    public BudgetResponse createBudget(BudgetRequest budgetRequest) {
         AuthUser authUser = (AuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         User user = userService.getUser(authUser.getId());
         ColorTag colorTag = colorTagService.getColorTagById(budgetRequest.colorTagId());
@@ -71,13 +70,15 @@ public class BudgetServiceImpl implements BudgetService {
                 .colorTag(colorTag)
                 .user(user)
                 .build();
-        budgetRepository.save(budgetEntity);
+        return BudgetMapper.toResponse(
+                budgetRepository.save(budgetEntity)
+        );
     }
 
     @Override
     @Transactional
     @PreAuthorize("hasAuthority('USER') and @budgetOwnershipService.checkBudgetOwnership(#id,authentication.principal.id)")
-    public void updateBudget(Long id, BudgetRequest budgetRequest) {
+    public BudgetResponse updateBudget(Long id, BudgetRequest budgetRequest) {
         ColorTag colorTag = colorTagService.getColorTagById(budgetRequest.colorTagId());
         Category category = categoryService.getCategoryById(budgetRequest.categoryId());
         Budget oldBudget = getBudgetById(id);
@@ -85,7 +86,9 @@ public class BudgetServiceImpl implements BudgetService {
         oldBudget.setColorTag(colorTag);
         oldBudget.setMaxSpending(budgetRequest.maxSpending());
 
-        budgetRepository.save(oldBudget);
+        return BudgetMapper.toResponse(
+                budgetRepository.save(oldBudget)
+        );
     }
 
     @Override
