@@ -1,6 +1,7 @@
 package com.personal_finance.personal_finance.mapper.transaction;
 
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionResponse;
+import com.personal_finance.personal_finance.dto.transaction.response.TransactionSummaryResponse;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
 
 public class TransactionMapper {
@@ -20,6 +21,19 @@ public class TransactionMapper {
                 transaction.getFrequency(),
                 transaction.getEndDate(),
                 transaction.getTransactionImage()
+        );
+    }
+
+    public static TransactionSummaryResponse toSummaryResponse(Transaction transaction) {
+        if (transaction == null) {
+            return null;
+        }
+        return new TransactionSummaryResponse(
+                transaction.getId(),
+                transaction.getTransactionImage(),
+                transaction.getRecipientSender(),
+                transaction.getAmount(),
+                transaction.getTransactionDate()
         );
     }
 }

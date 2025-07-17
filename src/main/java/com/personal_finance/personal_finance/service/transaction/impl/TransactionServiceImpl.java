@@ -7,11 +7,11 @@ import com.personal_finance.personal_finance.dto.transaction.response.*;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
-import com.personal_finance.personal_finance.enums.transaction.TransactionFrequency;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.transaction.TransactionMapper;
 import com.personal_finance.personal_finance.repository.CategoryRepository;
+import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.repository.transaction.TransactionRepository;
 import com.personal_finance.personal_finance.repository.transaction.specification.TransactionSpecification;
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
@@ -24,7 +24,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -47,21 +47,30 @@ public class TransactionServiceImpl implements TransactionService {
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
     private final UserAuthHelperService userAuthHelperService;
+    private final UserRepository userRepository;
+    private final S3ImageUploadService imageUpload;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
+    @Transactional
     @Override
-    public CustomApiResponse<TransactionResponse> createTransaction(TransactionCreationRequest requestBody) {
+    public TransactionResponse createTransaction(TransactionCreationRequest requestBody) {
         User user = authService.getCurrentUser();
 
         Category category = categoryRepository.findById(requestBody.categoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + requestBody.categoryId()));
 
+        if( requestBody.transactionType() == null) {
+            throw new IllegalArgumentException("Transaction type must be specified");
+        }
+
+        BigDecimal newBalance = getNewBalance(requestBody.transactionType(), user, requestBody.amount());
+
         String transactionImageUrl = null;
         if (requestBody.transactionImageFile() != null && !requestBody.transactionImageFile().isEmpty()) {
             try {
-                transactionImageUrl = storeImage(requestBody.transactionImageFile());
+                transactionImageUrl = imageUpload.saveImage(requestBody.transactionImageFile(), uploadDir);
             } catch (IOException e) {
                 throw new RuntimeException("Failed to store transaction image: " + e.getMessage(), e);
             }
@@ -81,9 +90,11 @@ public class TransactionServiceImpl implements TransactionService {
                 .build();
 
         Transaction createdTransaction = transactionRepository.save(transaction);
-        TransactionResponse response = TransactionMapper.toResponse(createdTransaction);
-        return CustomApiResponse.success(response);
+        user.setCurrentBalance(newBalance);
+        userRepository.save(user);
+        return TransactionMapper.toResponse(createdTransaction);
     }
+
 
     @Override
     public Page<TransactionResponse> getTransactions(
@@ -115,11 +126,14 @@ public class TransactionServiceImpl implements TransactionService {
         return TransactionMapper.toResponse(transaction);
     }
 
+    @Transactional
     @Override
-    public CustomApiResponse<TransactionResponse> updateTransaction(Long transactionId, TransactionUpdateRequest updateRequest) {
+    public TransactionResponse updateTransaction(Long transactionId, TransactionUpdateRequest updateRequest) {
         User currentUser = userAuthHelperService.getCurrentUser();
         Transaction existingTransaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+
+
 
         if (updateRequest.recipientSender() != null) {
             existingTransaction.setRecipientSender(updateRequest.recipientSender());
@@ -130,7 +144,7 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         if (updateRequest.categoryId() != null) {
-            Category newCategory = categoryRepository.findByUserAndId(currentUser, updateRequest.categoryId())
+            Category newCategory = categoryRepository.findById(updateRequest.categoryId())
                     .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + updateRequest.categoryId()));
             existingTransaction.setCategory(newCategory);
         }
@@ -152,7 +166,7 @@ public class TransactionServiceImpl implements TransactionService {
         if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
             deleteImage(existingTransaction.getTransactionImage());
             try {
-                String newImageUrl = storeImage(updateRequest.transactionImageFile());
+                String newImageUrl = imageUpload.saveImage(updateRequest.transactionImageFile(), uploadDir);
                 existingTransaction.setTransactionImage(newImageUrl);
             } catch (IOException e) {
                 throw new RuntimeException("Failed to store new transaction image: " + e.getMessage(), e);
@@ -183,16 +197,27 @@ public class TransactionServiceImpl implements TransactionService {
             }
         }
 
+        BigDecimal newBalance = getNewBalance(existingTransaction.getType(), currentUser, updateRequest.amount() != null ? updateRequest.amount() : existingTransaction.getAmount());
+
         Transaction updatedTransaction = transactionRepository.save(existingTransaction);
+        currentUser.setCurrentBalance(newBalance);
+        userRepository.save(currentUser);
         TransactionResponse responseDto = TransactionMapper.toResponse(updatedTransaction);
-        return CustomApiResponse.success(responseDto);
+        return responseDto;
     }
 
+    @Transactional
     @Override
     public void deleteTransaction(Long transactionId) {
         User currentUser = userAuthHelperService.getCurrentUser();
         Transaction transaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+
+        if(transaction.getType() == TransactionType.INCOME) {
+            currentUser.setCurrentBalance(currentUser.getCurrentBalance().subtract(transaction.getAmount()));
+        } else if (transaction.getType() == TransactionType.EXPENSE) {
+            currentUser.setCurrentBalance(currentUser.getCurrentBalance().add(transaction.getAmount()));
+        }
 
         if (transaction.getTransactionImage() != null) {
             try {
@@ -203,23 +228,12 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         transactionRepository.delete(transaction);
+        userRepository.save(currentUser);
     }
 
     @Override
     public TransactionDataResponse getTransactionData() {
-        User currentUser = userAuthHelperService.getCurrentUser();
-
-        BigDecimal totalIncome = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.INCOME);
-
-        BigDecimal totalExpense = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.EXPENSE);
-
-        BigDecimal balance = totalIncome.subtract(totalExpense);
-
-        return new TransactionDataResponse(
-                balance,
-                totalIncome,
-                totalExpense
-        );
+        return getTransactionBalance();
     }
 
     @Override
@@ -291,6 +305,21 @@ public class TransactionServiceImpl implements TransactionService {
                 .build();
     }
 
+
+    private static BigDecimal getNewBalance(TransactionType transactionType, User user, BigDecimal amount) {
+        BigDecimal newBalance = user.getCurrentBalance();
+        if (transactionType == TransactionType.INCOME) {
+            newBalance = newBalance.add(amount);
+        } else if (transactionType == TransactionType.EXPENSE) {
+            if (amount.compareTo(newBalance) > 0) {
+                throw new IllegalArgumentException("Expense amount exceeds available balance");
+            }
+            newBalance = newBalance.subtract(amount);
+        }
+        return newBalance;
+    }
+
+
     private ProjectedBillsSummaryDto calculateProjectedBillsSummary(
             List<ProjectedBillDto> allProjectedBills,
             User currentUser,
@@ -346,18 +375,22 @@ public class TransactionServiceImpl implements TransactionService {
                 .build();
     }
 
-    private String storeImage(MultipartFile file) throws IOException {
+    public TransactionDataResponse getTransactionBalance(){
+        User currentUser = userAuthHelperService.getCurrentUser();
 
-        Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
-        Files.createDirectories(uploadPath);
+        BigDecimal totalIncome = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.INCOME);
 
-        String fileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
-        Path filePath = uploadPath.resolve(fileName);
+        BigDecimal totalExpense = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.EXPENSE);
 
-        Files.copy(file.getInputStream(), filePath);
+        BigDecimal balance = totalIncome.subtract(totalExpense);
+        currentUser.setCurrentBalance(balance);
+        userRepository.save(currentUser);
 
-
-        return "/" + Paths.get(uploadDir).getFileName().toString() + "/" + fileName;
+        return new TransactionDataResponse(
+                balance,
+                totalIncome,
+                totalExpense
+        );
     }
 
     private void deleteImage(String imageUrl) {

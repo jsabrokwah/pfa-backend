@@ -3,6 +3,7 @@ package com.personal_finance.personal_finance.repository.transaction;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -21,4 +22,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     List<Transaction> findByUserAndIsRecurringTrue(User currentUser);
 
     List<Transaction> findByUserAndTransactionDateBetweenAndIsRecurringFalse(User currentUser, LocalDate paidStartDate, LocalDate paidEndDate);
+
+    List<Transaction> findByUserOrderByTransactionDateDesc(User currentUser, PageRequest pageRequest);
+
+    List<Transaction> findByUserAndIsRecurringTrueOrderByCreatedAtDesc(User currentUser, PageRequest pageRequest);
 }
