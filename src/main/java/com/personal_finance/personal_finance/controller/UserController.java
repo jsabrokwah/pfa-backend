@@ -5,13 +5,11 @@ import com.personal_finance.personal_finance.dto.AuthResponse;
 import com.personal_finance.personal_finance.dto.UserResponse;
 import com.personal_finance.personal_finance.dto.request.ChangePasswordRequest;
 import com.personal_finance.personal_finance.dto.request.UserUpdateRequest;
-import com.personal_finance.personal_finance.security.AuthUser;
 import com.personal_finance.personal_finance.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,17 +23,6 @@ public class UserController {
     public UserController(UserService userService) {
         this.userService = userService;
     }
-
-    private String getCurrentUserEmail(Authentication authentication) {
-        return authentication.getName();
-    }
-
-
-    private Long getCurrentUserId(Authentication authentication) {
-        AuthUser authUser = (AuthUser) authentication.getPrincipal();
-        return authUser.getId();
-    }
-
 
     @GetMapping("/{userId}")
     @PreAuthorize("hasAuthority('USER') and #userId == authentication.principal.id or hasAuthority('ADMIN')")

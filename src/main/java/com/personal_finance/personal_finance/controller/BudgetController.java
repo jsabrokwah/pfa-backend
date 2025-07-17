@@ -24,10 +24,11 @@ public class BudgetController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<BudgetResponse>>>  getBudgets() {
+        List<BudgetResponse> budgets = budgetService.getAllBudgets();
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(
                 true,
                 "Budget retrieval successful",
-                budgetService.getAllBudgets()
+                budgets
         ));
     }
 

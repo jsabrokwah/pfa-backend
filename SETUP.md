@@ -1,8 +1,8 @@
-# Backend Development Setup Guide
+# Backend Development Setup Guide..
 
 Welcome to the Personal Finance backend! This guide will help you get started with development.
 
-## Prerequisites
+### Prerequisites
 
 Before you begin, ensure you have the following installed:
 - **Java 17+** (OpenJDK or Oracle JDK)

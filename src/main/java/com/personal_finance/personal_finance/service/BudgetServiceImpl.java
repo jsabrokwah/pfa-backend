@@ -83,7 +83,7 @@ public class BudgetServiceImpl implements BudgetService {
 
 
     @Override
-    @PreAuthorize("hasAuthority('USER') and @budgetOwnershipService.checkBudgetOwnership(authentication.principal.id)")
+    @PreAuthorize("hasAuthority('USER')")
     public List<BudgetResponse> getAllBudgets() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         logger.info("Principal: " + auth.getPrincipal());
