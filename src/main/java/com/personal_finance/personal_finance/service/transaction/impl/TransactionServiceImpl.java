@@ -15,7 +15,6 @@ import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.repository.transaction.TransactionRepository;
 import com.personal_finance.personal_finance.repository.transaction.specification.TransactionSpecification;
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
-import com.personal_finance.personal_finance.service.transaction.ImageUpload;
 import com.personal_finance.personal_finance.service.transaction.TransactionService;
 import com.personal_finance.personal_finance.utils.TransactionUtil;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +25,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -50,7 +48,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final TransactionRepository transactionRepository;
     private final UserAuthHelperService userAuthHelperService;
     private final UserRepository userRepository;
-    private ImageUpload imageUpload = new LocalImageUpload();
+    private final S3ImageUploadService imageUpload;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -235,21 +233,7 @@ public class TransactionServiceImpl implements TransactionService {
 
     @Override
     public TransactionDataResponse getTransactionData() {
-        User currentUser = userAuthHelperService.getCurrentUser();
-
-        BigDecimal totalIncome = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.INCOME);
-
-        BigDecimal totalExpense = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.EXPENSE);
-
-        BigDecimal balance = totalIncome.subtract(totalExpense);
-        currentUser.setCurrentBalance(balance);
-        userRepository.save(currentUser);
-
-        return new TransactionDataResponse(
-                balance,
-                totalIncome,
-                totalExpense
-        );
+        return getTransactionBalance();
     }
 
     @Override
@@ -389,6 +373,24 @@ public class TransactionServiceImpl implements TransactionService {
                 .upcomingBillsCount(totalUpcomingBillsCount)
                 .paidBillsCount(paidBillsCount)
                 .build();
+    }
+
+    public TransactionDataResponse getTransactionBalance(){
+        User currentUser = userAuthHelperService.getCurrentUser();
+
+        BigDecimal totalIncome = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.INCOME);
+
+        BigDecimal totalExpense = transactionRepository.sumAmountByUserAndType(currentUser, TransactionType.EXPENSE);
+
+        BigDecimal balance = totalIncome.subtract(totalExpense);
+        currentUser.setCurrentBalance(balance);
+        userRepository.save(currentUser);
+
+        return new TransactionDataResponse(
+                balance,
+                totalIncome,
+                totalExpense
+        );
     }
 
     private void deleteImage(String imageUrl) {

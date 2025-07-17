@@ -16,10 +16,10 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
-
+@Service
 @RequiredArgsConstructor
 @Slf4j
-public class S3ImageUploadService implements ImageUpload {
+public class S3ImageUploadService {
 
     private final S3Client s3Client;
 
@@ -29,7 +29,6 @@ public class S3ImageUploadService implements ImageUpload {
     @Value("${cloud.aws.region.static}")
     private String region;
 
-    @Override
     public String saveImage(MultipartFile image, String uploadDir) throws IOException {
         if (image.isEmpty()) {
             throw new IllegalArgumentException("Cannot upload empty file.");
