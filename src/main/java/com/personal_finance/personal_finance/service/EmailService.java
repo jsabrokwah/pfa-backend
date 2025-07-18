@@ -24,7 +24,7 @@ public class EmailService {
     }
 
     public void sendPasswordResetEmail(String recipientEmail, String token) {
-        String resetLink = appBaseUrl + "/auth/reset-password?token=" + token;
+        String resetLink = appBaseUrl + "/auth/set-new-password?token=" + token;
         String subject = "Password Reset Request for Your Financial App Account";
         String body = String.format(
                 "Dear User,\n\n" +
