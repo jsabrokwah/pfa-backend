@@ -61,9 +61,7 @@ public class UserServiceImpl implements UserService{
             throw new DuplicateEmailException("Email already taken: " + updateRequest.email());
         }
 
-        String[] fullName = updateRequest.fullName().split(" ");
-        if (fullName[0] != null) userToUpdate.setFirstName(fullName[0]);
-        if (fullName[1] != null) userToUpdate.setLastName(fullName[1]);
+        if (updateRequest.fullName() != null) userToUpdate.setFullName(updateRequest.fullName());
         if (updateRequest.email() != null) userToUpdate.setEmail(updateRequest.email().toLowerCase());
         userToUpdate.setUpdatedAt(LocalDateTime.now());
 
