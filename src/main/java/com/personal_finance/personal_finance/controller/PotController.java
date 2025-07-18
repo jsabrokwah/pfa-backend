@@ -6,6 +6,7 @@ import com.personal_finance.personal_finance.dto.request.PotTransactionRequest;
 import com.personal_finance.personal_finance.dto.transaction.response.PotResponse;
 import com.personal_finance.personal_finance.security.AuthUser;
 import com.personal_finance.personal_finance.service.PotService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,7 @@ import java.util.Map;
 @RequestMapping("/api/v1/pots")
 @RequiredArgsConstructor
 @Slf4j
+@Tag(name = "Pot Management", description = "Operations related to pots")
 public class PotController {
 
     private final PotService potService;

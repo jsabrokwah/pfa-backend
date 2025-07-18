@@ -9,6 +9,7 @@ import com.personal_finance.personal_finance.dto.request.BudgetRequest;
 import com.personal_finance.personal_finance.dto.BudgetResponse;
 import com.personal_finance.personal_finance.security.AuthUser;
 import com.personal_finance.personal_finance.service.BudgetService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/budgets")
+@Tag(name = "Budget Management", description = "Operations related to budget creation and manipulation.")
 public class BudgetController {
 
     public final BudgetService budgetService;

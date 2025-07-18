@@ -5,6 +5,7 @@ import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.request.CategoryRequest;
 import com.personal_finance.personal_finance.dto.CategoryResponse;
 import com.personal_finance.personal_finance.service.CategoryService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/categories")
+@Tag(name = "Category Management", description = "Operations related to categories in the application.")
 public class CategoryController {
 
     public final CategoryService categoryService;

@@ -4,6 +4,7 @@ import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.AuthResponse;
 import com.personal_finance.personal_finance.dto.request.*;
 import com.personal_finance.personal_finance.service.AuthService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@Tag(name = "Authentication", description = "Operations related to application authentication.")
 public class AuthController {
 
     private final AuthService authService;
