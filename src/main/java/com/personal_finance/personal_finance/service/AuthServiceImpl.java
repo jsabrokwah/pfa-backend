@@ -8,15 +8,13 @@ import com.personal_finance.personal_finance.entity.PasswordResetToken;
 import com.personal_finance.personal_finance.entity.RefreshToken;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.enums.UserRole;
-import com.personal_finance.personal_finance.exception.DuplicateEmailException;
-import com.personal_finance.personal_finance.exception.InvalidRefreshTokenException;
-import com.personal_finance.personal_finance.exception.PasswordMismatchException;
-import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
+import com.personal_finance.personal_finance.exception.*;
 import com.personal_finance.personal_finance.repository.PasswordResetTokenRepository;
 import com.personal_finance.personal_finance.repository.RefreshTokenRepository;
 import com.personal_finance.personal_finance.repository.UserRepository;
 import com.personal_finance.personal_finance.security.JwtUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -202,37 +200,46 @@ public class AuthServiceImpl implements AuthService{
                 .orElseThrow(() -> new InvalidRefreshTokenException("Refresh token not found."));
     }
 
-    @Transactional(isolation = Isolation.SERIALIZABLE)
+    @Transactional
     public void requestPasswordReset(String email) {
+        // Find user or throw exception
         User user = userRepository.findByEmail(email.toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
 
-        Optional<PasswordResetToken> existingTokenOptional = passwordResetTokenRepository.findByUser(user);
+        // First, delete any expired tokens for this user
+        passwordResetTokenRepository.deleteByUserAndExpiryDateBefore(user, LocalDateTime.now());
 
-        if (existingTokenOptional.isPresent()) {
-            PasswordResetToken existingToken = existingTokenOptional.get();
+        // Check if there's an existing valid token
+        passwordResetTokenRepository.findByUser(user).ifPresent(existingToken -> {
+            if (!existingToken.isExpired()) {
+                LocalDateTime nextAllowedRequestTime = existingToken.getCreatedAt().plusMinutes(1);
 
-            LocalDateTime tokenIssuedAt = existingToken.getExpiryDate().minusMinutes(15);
-            if (tokenIssuedAt.isAfter(LocalDateTime.now().minusMinutes(1))) {
-                log.warn("Password reset already requested recently for user: {}. Please wait before requesting again.", email);
-                return;
+                if (LocalDateTime.now().isBefore(nextAllowedRequestTime)) {
+                    log.warn("Password reset requested too frequently for user: {}", email);
+                    throw new TooManyRequestsException("Please wait at least 1 minute before requesting another password reset");
+                }
             }
+            // Delete the existing token (whether expired or not)
             passwordResetTokenRepository.delete(existingToken);
-            log.info("Existing password reset token for user {} deleted.", email);
-        }
+        });
 
-        String token = UUID.randomUUID().toString();
-        LocalDateTime expiryDate = LocalDateTime.now().plusMinutes(15);
-
+        // Create and save new token
         PasswordResetToken resetToken = PasswordResetToken.builder()
-                .token(token)
+                .token(UUID.randomUUID().toString())
                 .user(user)
-                .expiryDate(expiryDate)
+                .expiryDate(LocalDateTime.now().plusMinutes(15))
                 .build();
 
-        passwordResetTokenRepository.save(resetToken);
+        try {
+            passwordResetTokenRepository.save(resetToken);
+        } catch (DataIntegrityViolationException e) {
+            // Handle rare race condition
+            log.warn("Race condition detected while creating password reset token for user: {}", email);
+            throw new TooManyRequestsException("Password reset is already being processed. Please check your email or try again shortly.");
+        }
 
-        emailService.sendPasswordResetEmail(user.getEmail(), token);
+        // Send email
+        emailService.sendPasswordResetEmail(user.getEmail(), resetToken.getToken());
         log.info("Password reset email sent to {}", user.getEmail());
     }
 
