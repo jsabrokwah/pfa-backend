@@ -13,7 +13,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -28,12 +30,14 @@ public class UserServiceImpl implements UserService{
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final S3Service s3Service;
 
-    public UserServiceImpl(UserRepository userRepository, UserMapper userMapper, PasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository) {
+    public UserServiceImpl(UserRepository userRepository, UserMapper userMapper, PasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository, S3Service s3Service) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.s3Service = s3Service;
     }
     public User getUser(Long userId){
         return userRepository.findById(userId)
@@ -54,21 +58,40 @@ public class UserServiceImpl implements UserService{
         return users.stream().map(userMapper::toDTO).collect(Collectors.toList());
     }
 
-    @Transactional
-    public UserResponse updateUserProfile(Long userId, UserUpdateRequest updateRequest) {
-        User userToUpdate = getUser(userId);
-        if (!userToUpdate.getEmail().equals(updateRequest.email().toLowerCase()) && userRepository.existsByEmail(updateRequest.email().toLowerCase())) {
-            throw new DuplicateEmailException("Email already taken: " + updateRequest.email());
+
+    public UserResponse updateProfileImage(Long userId, MultipartFile file) throws IOException {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        // Delete old image if exists
+        if (user.getProfileImageUrl() != null) {
+            s3Service.deleteFile(user.getProfileImageUrl());
         }
 
-        if (updateRequest.fullName() != null) userToUpdate.setFullName(updateRequest.fullName());
-        if (updateRequest.email() != null) userToUpdate.setEmail(updateRequest.email().toLowerCase());
-        userToUpdate.setUpdatedAt(LocalDateTime.now());
+        // Upload new image
+        String imageUrl = s3Service.uploadFile(file);
+        user.setProfileImageUrl(imageUrl);
+        userRepository.save(user);
 
-        User savedUser =  userRepository.save(userToUpdate);
-
-        return userMapper.toDTO(savedUser);
+        return userMapper.toDTO(user);
     }
+
+    public UserResponse updateUserProfile(Long userId, UserUpdateRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        user.setFullName(request.fullName());
+        user.setEmail(request.email());
+
+        // Only update image if URL is provided
+        if (request.profileImageUrl() != null) {
+            user.setProfileImageUrl(request.profileImageUrl());
+        }
+
+        userRepository.save(user);
+        return userMapper.toDTO(user);
+    }
+
 
     @Transactional
     public void changePassword(Long userId, String oldPassword, String newPassword) {
