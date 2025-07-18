@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -286,7 +287,6 @@ ORDER BY b.id;
     }
 
     private String cleanJsonString(String json) {
-        // Remove escaped quotes and backslashes
         return json.replace("\\\"", "\"")
                 .replace("\\\\", "\\")
                 .replace("\"{", "{")
@@ -305,62 +305,85 @@ ORDER BY b.id;
 
 
 
+    //needs refactoring
     @Override
     public BudgetColorSummary getBudgetColorSummary(Long userId) {
         String sql = buildColorSummarySql();
         List<Object[]> results = executeColorSummaryQuery(sql, userId);
+
+        if (results.isEmpty()) {
+            return new BudgetColorSummary(); // Returns a new instance with default empty lists
+        } else {
+            for (Object[] row : results) {
+            }
+        }
         return mapToBudgetColorSummary(results);
     }
 
     private String buildColorSummarySql() {
         return """
-        WITH user_budgets AS (
-            SELECT
-                b.id AS budget_id,
-                b.max_spending,
-                b.category_id,
-                ct.id AS color_tag_id,
-                ct.hex_code,
-                ct.label
-            FROM budgets b
-                     JOIN color_tag ct ON b.color_tag_id = ct.id
-            WHERE b.user_id = :userId
-        ),
-             category_spending AS (
-                 SELECT
-                     t.category_id,
-                     SUM(t.amount) AS total_spent
-                 FROM transactions t
-                 WHERE t.user_id = :userId
-                   AND t.type = 'EXPENSE'
-                 GROUP BY t.category_id
-             ),
-             combined AS (
-                 SELECT
-                     ub.color_tag_id,
-                     ub.hex_code,
-                     ub.label,
-                     COALESCE(SUM(cs.total_spent), 0) AS total_color_spent,
-                     SUM(ub.max_spending) AS total_color_limit
-                 FROM user_budgets ub
-                          LEFT JOIN category_spending cs ON ub.category_id = cs.category_id
-                 GROUP BY ub.color_tag_id, ub.hex_code, ub.label
-             )
-        SELECT
-            (SELECT SUM(total_color_spent)::numeric FROM combined) AS total_spent,
-            (SELECT SUM(total_color_limit)::numeric FROM combined) AS total_limit,
-            json_agg(json_build_object(
-                    'percentage', ROUND(((c.total_color_spent / NULLIF((SELECT SUM(total_color_limit) FROM combined), 0)) * 100.0)::numeric, 2),
-                    'category', json_build_object(
-                            'hex_code', c.hex_code,
-                            'label', c.label
-                                )
-                     )) AS color_segments
-        FROM combined c;
-        """
-        ;
+                WITH user_budgets AS (
+                            SELECT
+                                b.id AS budget_id,
+                                b.max_spending,
+                                b.category_id,
+                                ct.id AS color_tag_id,
+                                ct.hex_code,
+                                ct.label
+                            FROM budgets b
+                            JOIN color_tag ct ON b.color_tag_id = ct.id
+                            WHERE b.user_id = :userId
+                        ),
+                        category_spending AS (
+                            SELECT
+                                t.category_id,
+                                COALESCE(SUM(t.amount), 0) AS total_spent
+                            FROM transactions t
+                            WHERE t.user_id = :userId
+                            AND t.type = 'EXPENSE'
+                            GROUP BY t.category_id
+                        ),
+                        combined AS (
+                            SELECT
+                                ub.category_id,
+                                ub.color_tag_id,
+                                ub.hex_code,
+                                ub.label,
+                                COALESCE(cs.total_spent, 0) AS total_color_spent,
+                                ub.max_spending AS category_limit
+                            FROM user_budgets ub
+                            LEFT JOIN category_spending cs ON ub.category_id = cs.category_id
+                        ),
+                        totals AS (
+                            SELECT\s
+                                COALESCE(SUM(total_color_spent), 0) AS total_spent,
+                                COALESCE(SUM(category_limit), 0) AS total_limit
+                            FROM combined
+                        )
+                        SELECT
+                            totals.total_spent::numeric AS total_spent,
+                            totals.total_limit::numeric AS total_limit,
+                            COALESCE(
+                                (SELECT\s
+                                    json_agg(json_build_object(
+                                        'percentage',\s
+                                        ROUND(
+                                            CASE\s
+                                                WHEN totals.total_spent = 0 THEN 0
+                                                ELSE (c.total_color_spent * 100.0) / totals.total_spent
+                                            END,\s
+                                        2),
+                                        'category', json_build_object(
+                                            'hexCode', c.hex_code,
+                                            'label', c.label
+                                        )
+                                    ))
+                                 FROM combined c),
+                                '[]'::json
+                            ) AS color_segments
+                        FROM totals;
+    """;
     }
-
     @SuppressWarnings("unchecked")
     private List<Object[]> executeColorSummaryQuery(String sql, Long userId) {
         return entityManager.createNativeQuery(sql)
@@ -396,18 +419,19 @@ ORDER BY b.id;
     }
 
     private void setColorSegments(BudgetColorSummary summary, Object value) {
-        if (value == null) {
-            summary.setColorSegments(new ArrayList<>());
-            return;
-        }
-
         try {
             String json = value.toString();
             List<BudgetColorSummary.ColorSegmentDTO> segments = objectMapper.readValue(
                     json,
-                    new TypeReference<>() {
-                    }
+                    new TypeReference<>() {}
             );
+
+            for (BudgetColorSummary.ColorSegmentDTO segment : segments) {
+                if (segment.getCategory() != null && segment.getCategory().getHexCode() == null) {
+                } else {
+                    System.err.println("DEBUG: hexCode found: " + segment.getCategory().getHexCode());
+                }
+            }
             summary.setColorSegments(segments);
         } catch (Exception e) {
             handleJsonError("color_segments", value.toString(), e);
