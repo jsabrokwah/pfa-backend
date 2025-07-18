@@ -197,14 +197,11 @@ public class AuthServiceImpl implements AuthService{
 
     @Transactional
     public void requestPasswordReset(String email) {
-        // Find user or throw exception
         User user = userRepository.findByEmail(email.toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
 
-        // First, delete any expired tokens for this user
         passwordResetTokenRepository.deleteByUserAndExpiryDateBefore(user, LocalDateTime.now());
 
-        // Check if there's an existing valid token
         passwordResetTokenRepository.findByUser(user).ifPresent(existingToken -> {
             if (!existingToken.isExpired()) {
                 LocalDateTime nextAllowedRequestTime = existingToken.getCreatedAt().plusMinutes(1);
@@ -214,11 +211,9 @@ public class AuthServiceImpl implements AuthService{
                     throw new TooManyRequestsException("Please wait at least 1 minute before requesting another password reset");
                 }
             }
-            // Delete the existing token (whether expired or not)
             passwordResetTokenRepository.delete(existingToken);
         });
 
-        // Create and save new token
         PasswordResetToken resetToken = PasswordResetToken.builder()
                 .token(UUID.randomUUID().toString())
                 .user(user)
@@ -228,12 +223,10 @@ public class AuthServiceImpl implements AuthService{
         try {
             passwordResetTokenRepository.save(resetToken);
         } catch (DataIntegrityViolationException e) {
-            // Handle rare race condition
             log.warn("Race condition detected while creating password reset token for user: {}", email);
             throw new TooManyRequestsException("Password reset is already being processed. Please check your email or try again shortly.");
         }
 
-        // Send email
         emailService.sendPasswordResetEmail(user.getEmail(), resetToken.getToken());
         log.info("Password reset email sent to {}", user.getEmail());
     }
@@ -248,7 +241,6 @@ public class AuthServiceImpl implements AuthService{
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid or expired password reset token."));
 
         if (resetToken.isExpired()) {
-            // Clean up expired token
             passwordResetTokenRepository.delete(resetToken);
             throw new ResourceNotFoundException("Password reset token has expired.");
         }
@@ -258,7 +250,6 @@ public class AuthServiceImpl implements AuthService{
         user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
 
-        // Invalidate the token after successful password reset
         passwordResetTokenRepository.delete(resetToken);
         log.info("Password successfully reset for user: {}", user.getEmail());
     }
