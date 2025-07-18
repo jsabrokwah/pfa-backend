@@ -27,7 +27,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com", // No trailing slash!
                         "http://localhost:4200",
                         "http://localhost:3000",
-                        "https://staging.d35k5dtnsdl17e.amplifyapp.com" // Explicitly add your frontend
+                        "https://staging.d35k5dtnsdl17e.amplifyapp.com" ,
+                        "https://pfa.verlockt.com"
                 )
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type", "X-Requested-With")
