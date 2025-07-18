@@ -17,7 +17,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins(appBaseUrl, BACKEND_URL, "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com/")
+                .allowedOrigins(appBaseUrl, BACKEND_URL, "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com/", "http://localhost:4200", "http://localhost:3000")
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type")
                 .allowCredentials(true);
