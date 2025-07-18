@@ -227,8 +227,7 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction updatedTransaction = transactionRepository.save(existingTransaction);
         currentUser.setCurrentBalance(newBalance);
         userRepository.save(currentUser);
-        TransactionResponse responseDto = TransactionMapper.toResponse(updatedTransaction);
-        return responseDto;
+        return TransactionMapper.toResponse(updatedTransaction);
     }
 
     @Transactional
@@ -432,5 +431,34 @@ public class TransactionServiceImpl implements TransactionService {
                 System.err.println("Failed to delete old image file: " + imageUrl + " - " + e.getMessage());
             }
         }
+    }
+
+    @Override
+    public void createPotTransaction(TransactionType transactionType, BigDecimal amount, String potName){
+        User currentUser = userAuthHelperService.getCurrentUser();
+
+        if (transactionType == null) {
+            throw new IllegalArgumentException("Transaction type must be specified");
+        }
+
+        BigDecimal newBalance = getNewBalance(transactionType, currentUser, amount);
+        Category potCategory = categoryRepository.findByName("Pot")
+                .orElseGet(() -> categoryRepository.save(Category.builder()
+                        .name("Pot")
+                        .build()));
+
+        Transaction potTransaction = Transaction.builder()
+                .user(currentUser)
+                .recipientSender(potName)
+                .amount(amount)
+                .category(potCategory)
+                .type(transactionType)
+                .transactionDate(LocalDate.now())
+                .isRecurring(false)
+                .build();
+
+        transactionRepository.save(potTransaction);
+        currentUser.setCurrentBalance(newBalance);
+        userRepository.save(currentUser);
     }
 }

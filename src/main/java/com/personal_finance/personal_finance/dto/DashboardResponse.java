@@ -12,6 +12,7 @@ public record DashboardResponse(
         TransactionDataResponse transactionData,
         List<TransactionSummaryResponse> transactionList,
         List<RecurringBillsSummaryResponse> recurringBills,
-        DashboardBudgetSummaryResponse budgetSummary
+        DashboardBudgetSummaryResponse budgetSummary,
+        DashboardPotSummaryResponse potSummary
 ) {
 }

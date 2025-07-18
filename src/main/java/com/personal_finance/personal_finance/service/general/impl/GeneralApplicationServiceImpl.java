@@ -1,16 +1,16 @@
 package com.personal_finance.personal_finance.service.general.impl;
 
-import com.personal_finance.personal_finance.dto.DashboardBudgetListResponse;
-import com.personal_finance.personal_finance.dto.DashboardBudgetSummaryResponse;
-import com.personal_finance.personal_finance.dto.DashboardResponse;
+import com.personal_finance.personal_finance.dto.*;
 import com.personal_finance.personal_finance.dto.transaction.response.RecurringBillsSummaryResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionDataResponse;
 import com.personal_finance.personal_finance.dto.transaction.response.TransactionSummaryResponse;
 import com.personal_finance.personal_finance.entity.Budget;
+import com.personal_finance.personal_finance.entity.Pot;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
 import com.personal_finance.personal_finance.mapper.transaction.TransactionMapper;
 import com.personal_finance.personal_finance.repository.BudgetRepository;
+import com.personal_finance.personal_finance.repository.PotRepository;
 import com.personal_finance.personal_finance.repository.transaction.TransactionRepository;
 import com.personal_finance.personal_finance.security.UserAuthHelperService;
 import com.personal_finance.personal_finance.service.general.GeneralApplicationService;
@@ -32,23 +32,24 @@ public class GeneralApplicationServiceImpl implements GeneralApplicationService 
     private final UserAuthHelperService userAuthHelperService;
     private final TransactionRepository transactionRepository;
     private final BudgetRepository budgetRepository;
+    private final PotRepository potRepository;
 
     @Override
     public DashboardResponse getDashboardData() {
+        User currentUser = userAuthHelperService.getCurrentUser();
 
         TransactionDataResponse transactionDataResponse = transactionService.getTransactionBalance();
 
         return DashboardResponse.builder()
                 .transactionData(transactionDataResponse)
-                .transactionList(getRecentTransactions())
+                .transactionList(getRecentTransactions(currentUser))
                 .recurringBills(getRecentRecurringTransactionTemplates(3))
-                .budgetSummary(getBudgetSummary())
+                .budgetSummary(getBudgetSummary(currentUser))
+                .potSummary(getPotSummary(currentUser))
                 .build();
     }
 
-    private List<TransactionSummaryResponse> getRecentTransactions(){
-        User currentUser = userAuthHelperService.getCurrentUser();
-
+    private List<TransactionSummaryResponse> getRecentTransactions(User currentUser) {
 
         Sort sortByDateDesc = Sort.by(Sort.Direction.DESC, "transactionDate");
 
@@ -79,8 +80,7 @@ public class GeneralApplicationServiceImpl implements GeneralApplicationService 
 
     }
 
-    private DashboardBudgetSummaryResponse getBudgetSummary() {
-        User currentUser = userAuthHelperService.getCurrentUser();
+    private DashboardBudgetSummaryResponse getBudgetSummary(User currentUser) {
         List<Budget> budgets = budgetRepository.findAllByUserId(currentUser.getId());
 
         List<DashboardBudgetListResponse> budgetsResponse = budgets.stream()
@@ -108,5 +108,29 @@ public class GeneralApplicationServiceImpl implements GeneralApplicationService 
         return BigDecimal.valueOf(budgets.stream()
                 .mapToDouble(Budget::getMaxSpending)
                 .sum());
+    }
+
+    private DashboardPotSummaryResponse getPotSummary(User currentUser){
+
+        List<Pot> userActivePots = potRepository.findAllByUser(currentUser);
+
+        List<PotSummaryResponse> potSummaries = userActivePots.stream()
+                .map(pot -> PotSummaryResponse.builder()
+                        .id(pot.getId())
+                        .name(pot.getName())
+                        .amountSaved(pot.getCurrentAmount())
+                        .colorCode(pot.getColorTag().getHexCode())
+                        .build())
+                .toList();
+
+        BigDecimal totalSavedAmount = userActivePots.stream()
+                .map(Pot::getCurrentAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return new DashboardPotSummaryResponse(
+                totalSavedAmount,
+                potSummaries
+        );
+
     }
 }

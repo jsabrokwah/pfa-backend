@@ -15,7 +15,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/color-tags")
-@Tag(name = "Authentication", description = "Operations related to color tags.")
+@Tag(name = "Color Tag", description = "Operations related to color tags.")
 public class ColorTagController {
 
     private final ColorTagService colorTagService;
