@@ -118,67 +118,60 @@ public class BudgetServiceImpl implements BudgetService {
 
     private String buildBudgetSummariesSql() {
         return """
-        SELECT
-            b.id AS budget_id,
-            b.max_spending,
-            b.created_at AS budget_created_at,
-        
-            -- Return full category object
-            json_build_object(
-                    'id', c.id,
-                    'name', c.name
-            ) AS category,
-        
-            -- Return full color_tag object
-            json_build_object(
-                    'id', ct.id,
-                    'hex_code', ct.hex_code,
-                    'label', ct.label
-            ) AS color_tag,
-        
-            total_spent,
-        
-            -- Return 3 most recent transactions as array
-            (
-                SELECT JSON_AGG(transaction_data)
-                FROM (
-                         SELECT
-                             t.id AS transaction_id,
-                             t.amount,
-                             t.recipient_sender,
-                             t.transaction_image,
-                             TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS transaction_date 
-                         FROM transactions t
-                         WHERE t.category_id = c.id
-                         AND t.type = 'EXPENSE'  -- ADDED EXPENSE FILTER HERE
-                         ORDER BY t.transaction_date DESC
-                         LIMIT 3
-                     ) AS transaction_data
-            ) AS recent_transactions
-        
-        FROM budget b
-                 JOIN category c ON b.category_id = c.id
-                 JOIN color_tag ct ON b.color_tag_id = ct.id
-                 JOIN (
-            SELECT
-                category_id,
-                SUM(amount) AS total_spent
-            FROM transactions
-            GROUP BY category_id
-        ) AS category_totals ON c.id = category_totals.category_id
-        WHERE b.user_id = :userId
-        GROUP BY
-            b.id,
-            b.max_spending,
-            b.created_at,
-            c.id,
-            c.name,
-            ct.id,
-            ct.hex_code,
-            ct.label,
-            total_spent
-        ORDER BY b.id;
-        """;
+SELECT
+    b.id AS budget_id,
+    b.max_spending,
+    b.created_at AS budget_created_at,
+
+    json_build_object(
+        'id', cat.id,
+        'name', cat.name
+    ) AS category,
+
+    json_build_object(
+        'id', ct.id,
+        'hex_code', ct.hex_code,
+        'label', ct.label
+    ) AS color_tag,
+
+    COALESCE(category_totals.total_spent, 0) AS total_spent,
+
+    COALESCE(
+        (
+            SELECT JSON_AGG(transaction_data)
+            FROM (
+                SELECT
+                    t.id AS "transactionId",  -- CamelCase alias
+                    t.amount,
+                    t.recipient_sender AS "recipientSender",  -- CamelCase alias
+                    t.transaction_image AS "transactionImage",  -- CamelCase alias
+                    TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS "transactionDate"  -- CamelCase alias
+                FROM transactions t
+                WHERE t.category_id = cat.id
+                    AND t.user_id = b.user_id
+                ORDER BY t.transaction_date DESC
+                LIMIT 3
+            ) AS transaction_data
+        ),
+        '[]'::json
+    ) AS recent_transactions
+
+FROM budgets b
+    JOIN categories cat ON b.category_id = cat.id
+    JOIN color_tag ct ON b.color_tag_id = ct.id
+    LEFT JOIN (
+    SELECT
+        category_id,
+        user_id,
+        SUM(amount) AS total_spent
+    FROM transactions
+    WHERE type = 'EXPENSE'
+    GROUP BY category_id, user_id
+) AS category_totals ON cat.id = category_totals.category_id
+    AND b.user_id = category_totals.user_id
+WHERE b.user_id = :userId
+ORDER BY b.id;
+    """;
     }
 
     @SuppressWarnings("unchecked")
@@ -233,28 +226,17 @@ public class BudgetServiceImpl implements BudgetService {
         dto.setBudgetCreatedAt(value != null ? ((Date) value).toLocalDate() : null);
     }
 
-    private void setCategoryFromJson(BudgetOverview dto, Object value) {
-        if (value == null) return;
-
-        try {
-            String json = value.toString();
-            BudgetOverview.CategoryDto categoryDto =
-                    objectMapper.readValue(json, BudgetOverview.CategoryDto.class);
-            dto.setCategory(categoryDto);
-        } catch (Exception e) {
-            dto.setCategory(null);
-        }
-    }
 
     private void setColorTagFromJson(BudgetOverview dto, Object value) {
         if (value == null) return;
-
         try {
-            String json = value.toString();
+            String json = cleanJsonString(value.toString());
+            json = json.replace("\"hex_code\"", "\"hexCode\"");
             BudgetOverview.ColorTagDto colorTagDto =
                     objectMapper.readValue(json, BudgetOverview.ColorTagDto.class);
             dto.setColorTag(colorTagDto);
         } catch (Exception e) {
+            logError("Error parsing color tag JSON: " + value, e);
             dto.setColorTag(null);
         }
     }
@@ -269,31 +251,47 @@ public class BudgetServiceImpl implements BudgetService {
         }
     }
 
+    private void setCategoryFromJson(BudgetOverview dto, Object value) {
+        if (value == null) return;
+        try {
+            String json = cleanJsonString(value.toString());
+            BudgetOverview.CategoryDto categoryDto =
+                    objectMapper.readValue(json, BudgetOverview.CategoryDto.class);
+            dto.setCategory(categoryDto);
+        } catch (Exception e) {
+            logError("Error parsing category JSON: " + value, e);
+            dto.setCategory(null);
+        }
+    }
+
+
     private void setRecentTransactionsFromJson(BudgetOverview dto, Object value) {
         List<BudgetOverview.TransactionDto> transactions = new ArrayList<>();
 
         if (value == null) {
-            logDebug("No transactions: row[6] is null");
             dto.setRecentTransactions(transactions);
             return;
         }
 
-        String json = value.toString();
-        logDebug("Raw recentTransactions JSON: " + json);
-
         try {
+            String json = cleanJsonString(value.toString());
             transactions = objectMapper.readValue(
                     json,
                     new TypeReference<List<BudgetOverview.TransactionDto>>() {}
             );
-            logDebug(transactions.isEmpty() ?
-                    "Deserialized recentTransactions list is empty" :
-                    "Successfully deserialized " + transactions.size() + " transactions"
-            );
         } catch (Exception e) {
-            logError("Failed to deserialize recentTransactions JSON: " + json, e);
+            logError("Failed to deserialize transactions JSON: " + value, e);
         }
         dto.setRecentTransactions(transactions);
+    }
+
+    private String cleanJsonString(String json) {
+        // Remove escaped quotes and backslashes
+        return json.replace("\\\"", "\"")
+                .replace("\\\\", "\\")
+                .replace("\"{", "{")
+                .replace("}\"", "}")
+                .replace("\"\"", "\"");
     }
 
     private void logDebug(String message) {
@@ -324,42 +322,43 @@ public class BudgetServiceImpl implements BudgetService {
                 ct.id AS color_tag_id,
                 ct.hex_code,
                 ct.label
-            FROM budget b
-            JOIN color_tag ct ON b.color_tag_id = ct.id
+            FROM budgets b
+                     JOIN color_tag ct ON b.color_tag_id = ct.id
             WHERE b.user_id = :userId
         ),
-        category_spending AS (
-            SELECT
-                t.category_id,
-                SUM(t.amount) AS total_spent
-            FROM transactions t
-            WHERE t.user_id = :userId
-            AND t.type = 'EXPENSE'
-            GROUP BY t.category_id
-        ),
-        combined AS (
-            SELECT
-                ub.color_tag_id,
-                ub.hex_code,
-                ub.label,
-                COALESCE(SUM(cs.total_spent), 0) AS total_color_spent,
-                SUM(ub.max_spending) AS total_color_limit
-            FROM user_budgets ub
-            LEFT JOIN category_spending cs ON ub.category_id = cs.category_id
-            GROUP BY ub.color_tag_id, ub.hex_code, ub.label
-        )
+             category_spending AS (
+                 SELECT
+                     t.category_id,
+                     SUM(t.amount) AS total_spent
+                 FROM transactions t
+                 WHERE t.user_id = :userId
+                   AND t.type = 'EXPENSE'
+                 GROUP BY t.category_id
+             ),
+             combined AS (
+                 SELECT
+                     ub.color_tag_id,
+                     ub.hex_code,
+                     ub.label,
+                     COALESCE(SUM(cs.total_spent), 0) AS total_color_spent,
+                     SUM(ub.max_spending) AS total_color_limit
+                 FROM user_budgets ub
+                          LEFT JOIN category_spending cs ON ub.category_id = cs.category_id
+                 GROUP BY ub.color_tag_id, ub.hex_code, ub.label
+             )
         SELECT
-           (SELECT SUM(total_color_spent)::numeric FROM combined) AS total_spent,
-           (SELECT SUM(total_color_limit)::numeric FROM combined) AS total_limit,
+            (SELECT SUM(total_color_spent)::numeric FROM combined) AS total_spent,
+            (SELECT SUM(total_color_limit)::numeric FROM combined) AS total_limit,
             json_agg(json_build_object(
-                'percentage', ROUND(((c.total_color_spent / NULLIF((SELECT SUM(total_color_limit) FROM combined), 0)) * 100.0)::numeric, 2),
-                'category', json_build_object(
-                    'hex_code', c.hex_code,
-                    'label', c.label
-                )
-            )) AS color_segments
+                    'percentage', ROUND(((c.total_color_spent / NULLIF((SELECT SUM(total_color_limit) FROM combined), 0)) * 100.0)::numeric, 2),
+                    'category', json_build_object(
+                            'hex_code', c.hex_code,
+                            'label', c.label
+                                )
+                     )) AS color_segments
         FROM combined c;
-    """;
+        """
+        ;
     }
 
     @SuppressWarnings("unchecked")
