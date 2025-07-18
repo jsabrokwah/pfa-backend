@@ -28,7 +28,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "http://localhost:4200",
                         "http://localhost:3000",
                         "https://staging.d35k5dtnsdl17e.amplifyapp.com" ,
-                        "https://pfa.verlockt.com"
+                        "https://pfa.verlockt.com",
+                        "https://www.pfa.verlockt.com"
                 )
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type", "X-Requested-With")
