@@ -12,16 +12,26 @@ public class WebConfig implements WebMvcConfigurer {
     private String appBaseUrl;
 
     @Value("${app.backend-url}")
-    private String BACKEND_URL;
+    private String backendUrl;
 
     @Value("${FRONTEND_URL}")
-    private String FRONTEND_URL;
+    private String frontendUrl;
+
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**")
-                .allowedOrigins(appBaseUrl, BACKEND_URL, "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com/", "http://localhost:4200", "http://localhost:3000", FRONTEND_URL)
+        registry.addMapping("/api/**") // More specific than "/**"
+                .allowedOrigins(
+                        appBaseUrl,
+                        backendUrl,
+                        frontendUrl,
+                        "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com", // No trailing slash!
+                        "http://localhost:4200",
+                        "http://localhost:3000",
+                        "https://staging.d35k5dtnsdl17e.amplifyapp.com" // Explicitly add your frontend
+                )
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("Authorization", "Content-Type")
-                .allowCredentials(true);
+                .allowedHeaders("Authorization", "Content-Type", "X-Requested-With")
+                .allowCredentials(true)
+                .maxAge(3600); // Cache CORS preflight for 1 hour
     }
 }
