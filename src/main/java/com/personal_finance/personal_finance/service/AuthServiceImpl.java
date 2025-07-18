@@ -66,11 +66,9 @@ public class AuthServiceImpl implements AuthService{
             throw new DuplicateEmailException("Email already registered: " + registrationRequest.email().toLowerCase());
         }
 
-        String[] fullName = registrationRequest.fullName().split(" ");
 
         User newUser = User.builder()
-                .firstName(fullName[0])
-                .lastName(fullName[1])
+                .fullName(registrationRequest.fullName())
                 .email(registrationRequest.email().toLowerCase())
                 .password(passwordEncoder.encode(registrationRequest.password()))
                 .role(UserRole.USER)
@@ -104,12 +102,9 @@ public class AuthServiceImpl implements AuthService{
             throw new DuplicateEmailException("Email already registered: " + registrationRequest.email());
         }
 
-        String[] fullName = registrationRequest.fullName().split(" ");
-
 
         User newAdmin = User.builder()
-                .firstName(fullName[0])
-                .lastName(fullName[1])
+                .fullName(registrationRequest.fullName())
                 .email(registrationRequest.email().toLowerCase())
                 .password(passwordEncoder.encode(registrationRequest.password()))
                 .role(UserRole.ADMIN)
