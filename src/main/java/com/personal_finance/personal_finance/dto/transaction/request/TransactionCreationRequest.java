@@ -21,7 +21,7 @@ public record TransactionCreationRequest(
         @NotNull(message = "Transaction type is required.")
         TransactionType transactionType,
 
-        @NotNull(message = "Category ID is required.")
+        @NotNull(message = "Category is required.")
         Long categoryId,
 
         Long budgetId,
