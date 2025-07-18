@@ -5,6 +5,7 @@ import com.personal_finance.personal_finance.dto.ApiResponse;
 import com.personal_finance.personal_finance.dto.request.ColorTagRequest;
 import com.personal_finance.personal_finance.dto.ColorTagResponse;
 import com.personal_finance.personal_finance.service.ColorTagService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/color-tags")
+@Tag(name = "Authentication", description = "Operations related to color tags.")
 public class ColorTagController {
 
     private final ColorTagService colorTagService;

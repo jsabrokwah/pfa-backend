@@ -6,6 +6,7 @@ import com.personal_finance.personal_finance.dto.UserResponse;
 import com.personal_finance.personal_finance.dto.request.ChangePasswordRequest;
 import com.personal_finance.personal_finance.dto.request.UserUpdateRequest;
 import com.personal_finance.personal_finance.service.UserService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/users")
+@Tag(name = "User Management", description = "Operations related to user profiles")
 public class UserController {
 
     private final UserService userService;
