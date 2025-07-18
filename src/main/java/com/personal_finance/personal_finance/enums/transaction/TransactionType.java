@@ -7,14 +7,12 @@ public enum TransactionType {
     EXPENSE;
 
     @JsonCreator
-    public static TransactionType fromString(String value) {
-
-        for (TransactionType type : TransactionType.values()) {
+    public static TransactionType fromValue(String value) {
+        for (TransactionType type : values()) {
             if (type.name().equalsIgnoreCase(value)) {
                 return type;
             }
         }
-
-        throw new IllegalArgumentException("Invalid TransactionType: '" + value + "'. Accepted values are: INCOME, EXPENSE (case-insensitive).");
+        throw new IllegalArgumentException("Invalid transaction type: " + value);
     }
 }
