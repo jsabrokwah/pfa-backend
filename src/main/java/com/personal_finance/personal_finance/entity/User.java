@@ -38,6 +38,8 @@ public class User {
     @Enumerated(EnumType.STRING)
     private UserRole role;
 
+    private String profileImageUrl;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
     private List<Budget> budgets = new ArrayList<>();
 
