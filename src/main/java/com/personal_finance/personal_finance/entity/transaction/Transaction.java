@@ -29,10 +29,6 @@ public class Transaction {
     @JoinColumn(name = "user_id")
     private User user;
 
-    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY, optional = true)
-    @JoinColumn(name = "budget_id", referencedColumnName = "id", unique = true)
-    private Budget budget;
-
     @Column(name = "recipient_sender", nullable = false)
     private String recipientSender;
 

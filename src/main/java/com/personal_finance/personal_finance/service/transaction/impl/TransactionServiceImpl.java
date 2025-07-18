@@ -10,6 +10,7 @@ import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
+import com.personal_finance.personal_finance.exception.transaction.DuplicateResourceException;
 import com.personal_finance.personal_finance.mapper.transaction.TransactionMapper;
 import com.personal_finance.personal_finance.repository.BudgetRepository;
 import com.personal_finance.personal_finance.repository.CategoryRepository;
@@ -70,20 +71,24 @@ public class TransactionServiceImpl implements TransactionService {
 
         BigDecimal newBalance = getNewBalance(requestBody.transactionType(), user, requestBody.amount());
 
-        if(requestBody.transactionType() == TransactionType.EXPENSE && requestBody.budgetId() != null) {
-            Budget budget = budgetRepository.findByUserAndId(user, requestBody.budgetId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Budget not found with ID: " + requestBody.budgetId()));
+        if(requestBody.transactionType() == TransactionType.EXPENSE) {
+            try {
+                Budget budget = budgetRepository.findByUserAndCategory(user, category);
+                if(budget.getTotalSpent() >= budget.getMaxSpending()){
+                    throw new IllegalArgumentException("Budget limit exceeded for budget ID: " + requestBody.budgetId());
+                }
 
-            if(budget.getTotalSpent() >= budget.getMaxSpending()){
-                throw new IllegalArgumentException("Budget limit exceeded for budget ID: " + requestBody.budgetId());
+                double newSpentAmount = budget.getTotalSpent() + requestBody.amount().doubleValue();
+                if (newSpentAmount > budget.getMaxSpending()) {
+                    throw new IllegalArgumentException("Budget limit of " + budget.getMaxSpending() +" exceeded for budget.");
+                }
+                budget.setTotalSpent(newSpentAmount);
+                budgetRepository.save(budget);
+            }catch(Exception e) {
+                throw new DuplicateResourceException("There are multiple budgets with this category");
             }
 
-            double newSpentAmount = budget.getTotalSpent() + requestBody.amount().doubleValue();
-            if (newSpentAmount > budget.getMaxSpending()) {
-                throw new IllegalArgumentException("Budget limit of " + budget.getMaxSpending() +" exceeded for budget.");
-            }
-            budget.setTotalSpent(newSpentAmount);
-            budgetRepository.save(budget);
+
         }
 
 
@@ -311,16 +316,16 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
 
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), filteredProjectedBills.size());
-        Page<ProjectedBillDto> projectedBillsPage = new PageImpl<>(
-                filteredProjectedBills.subList(start, end),
-                pageable,
-                filteredProjectedBills.size()
-        );
+//        int start = (int) pageable.getOffset();
+//        int end = Math.min((start + pageable.getPageSize()), filteredProjectedBills.size());
+//        Page<ProjectedBillDto> projectedBillsPage = new PageImpl<>(
+//                filteredProjectedBills.subList(start, end),
+//                pageable,
+//                filteredProjectedBills.size()
+//        );
 
         return ProjectedBillsResponseDto.builder()
-                .projectedBills(projectedBillsPage)
+                .projectedBills(filteredProjectedBills)
                 .summary(summary)
                 .build();
     }
