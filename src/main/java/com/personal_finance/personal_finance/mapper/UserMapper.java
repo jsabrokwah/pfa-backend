@@ -10,8 +10,7 @@ public class UserMapper {
     public UserResponse toDTO(User user){
         UserResponse userResponse = new UserResponse();
         userResponse.setId(user.getId());
-        userResponse.setFirstName(user.getFirstName());
-        userResponse.setLastName(user.getLastName());
+        userResponse.setFirstName(user.getFullName());
         userResponse.setEmail(user.getEmail());
         userResponse.setCurrentBalance(user.getCurrentBalance());
         userResponse.setCreatedAt(user.getCreatedAt());

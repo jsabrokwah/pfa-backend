@@ -311,16 +311,16 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
 
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), filteredProjectedBills.size());
-        Page<ProjectedBillDto> projectedBillsPage = new PageImpl<>(
-                filteredProjectedBills.subList(start, end),
-                pageable,
-                filteredProjectedBills.size()
-        );
+//        int start = (int) pageable.getOffset();
+//        int end = Math.min((start + pageable.getPageSize()), filteredProjectedBills.size());
+//        Page<ProjectedBillDto> projectedBillsPage = new PageImpl<>(
+//                filteredProjectedBills.subList(start, end),
+//                pageable,
+//                filteredProjectedBills.size()
+//        );
 
         return ProjectedBillsResponseDto.builder()
-                .projectedBills(projectedBillsPage)
+                .projectedBills(filteredProjectedBills)
                 .summary(summary)
                 .build();
     }
