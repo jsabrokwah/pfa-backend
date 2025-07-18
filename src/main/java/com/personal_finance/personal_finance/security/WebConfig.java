@@ -14,10 +14,12 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("${app.backend-url}")
     private String BACKEND_URL;
 
+    @Value("${FRONTEND_URL}")
+    private String FRONTEND_URL;
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins(appBaseUrl, BACKEND_URL, "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com/", "http://localhost:4200", "http://localhost:3000")
+                .allowedOrigins(appBaseUrl, BACKEND_URL, "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com/", "http://localhost:4200", "http://localhost:3000", FRONTEND_URL)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type")
                 .allowCredentials(true);
