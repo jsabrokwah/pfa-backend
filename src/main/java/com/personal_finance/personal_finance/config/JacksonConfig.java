@@ -23,7 +23,7 @@ public class JacksonConfig {
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer jacksonCustomizer() {
         return builder -> {
-            builder.propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+            builder.propertyNamingStrategy(PropertyNamingStrategies.LOWER_CAMEL_CASE);
             builder.serializerByType(LocalDateTime.class, new LocalDateTimeSerializer(DATETIME_FORMATTER));
             builder.serializerByType(LocalDate.class, new LocalDateSerializer(DATE_FORMATTER)); // ✅ Add this
         };
