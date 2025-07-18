@@ -6,12 +6,14 @@ import com.personal_finance.personal_finance.entity.ColorTag;
 import com.personal_finance.personal_finance.entity.Pot;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.enums.PotStatus;
+import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.exception.DuplicatePotException;
 import com.personal_finance.personal_finance.exception.InsufficientFundsException;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.PotMapper;
 import com.personal_finance.personal_finance.repository.PotRepository;
 import com.personal_finance.personal_finance.repository.UserRepository;
+import com.personal_finance.personal_finance.service.transaction.TransactionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ public class PotServiceImpl implements PotService{
     private final PotMapper potMapper;
     private final UserService userService;
     private final ColorTagService colorTagService;
+    private final TransactionService transactionService;
 
     @Transactional
     public PotResponse createPot(PotRequest request, Long userId) {
@@ -103,7 +106,8 @@ public class PotServiceImpl implements PotService{
                 .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID: " + potId + " or does not belong to user."));
 
         if (potToDelete.getCurrentAmount().compareTo(BigDecimal.ZERO) > 0) {
-            userService.updateBalance(userId, potToDelete.getCurrentAmount()); // Add funds back to user's main balance
+            transactionService.createPotTransaction(TransactionType.INCOME, potToDelete.getCurrentAmount(), potToDelete.getName());
+//            userService.updateBalance(userId, potToDelete.getCurrentAmount()); // Add funds back to user's main balance
             log.info("Moved remaining {} from pot {} back to user {}'s main balance before deletion.",
                     potToDelete.getCurrentAmount(), potId, userId);
         }
@@ -129,7 +133,8 @@ public class PotServiceImpl implements PotService{
             throw new InsufficientFundsException("Insufficient funds in your main balance to add to this pot.");
         }
 
-        userService.updateBalance(userId, amount.negate());
+//        userService.updateBalance(userId, amount.negate());
+        transactionService.createPotTransaction(TransactionType.EXPENSE, amount, pot.getName());
         pot.setCurrentAmount(pot.getCurrentAmount().add(amount));
 
         if (pot.getCurrentAmount().compareTo(pot.getTargetAmount()) >= 0) {
@@ -155,7 +160,8 @@ public class PotServiceImpl implements PotService{
             throw new InsufficientFundsException("Insufficient funds in pot " + pot.getName() + " to withdraw.");
         }
 
-        userService.updateBalance(userId, amount);
+//        userService.updateBalance(userId, amount);
+        transactionService.createPotTransaction(TransactionType.INCOME, amount, pot.getName());
         pot.setCurrentAmount(pot.getCurrentAmount().subtract(amount));
 
         if (pot.getStatus() == PotStatus.COMPLETED && pot.getCurrentAmount().compareTo(pot.getTargetAmount()) < 0) {
