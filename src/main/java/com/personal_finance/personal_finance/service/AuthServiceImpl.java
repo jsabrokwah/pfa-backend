@@ -25,6 +25,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -201,7 +202,7 @@ public class AuthServiceImpl implements AuthService{
                 .orElseThrow(() -> new InvalidRefreshTokenException("Refresh token not found."));
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void requestPasswordReset(String email) {
         User user = userRepository.findByEmail(email.toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
@@ -216,7 +217,6 @@ public class AuthServiceImpl implements AuthService{
                 log.warn("Password reset already requested recently for user: {}. Please wait before requesting again.", email);
                 return;
             }
-            // If the existing token is old enough or simply present, delete it to ensure uniqueness
             passwordResetTokenRepository.delete(existingToken);
             log.info("Existing password reset token for user {} deleted.", email);
         }
