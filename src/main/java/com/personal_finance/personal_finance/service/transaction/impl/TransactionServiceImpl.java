@@ -39,6 +39,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
@@ -74,18 +75,20 @@ public class TransactionServiceImpl implements TransactionService {
         if(requestBody.transactionType() == TransactionType.EXPENSE) {
             try {
                 Budget budget = budgetRepository.findByUserAndCategory(user, category);
-                if(budget.getTotalSpent() >= budget.getMaxSpending()){
-                    throw new IllegalArgumentException("Budget limit exceeded for budget ID: " + requestBody.budgetId());
-                }
+                if(budget != null){
+                    if(budget.getTotalSpent() >= budget.getMaxSpending()){
+                        throw new IllegalArgumentException("Budget limit exceeded for budget ID: " + requestBody.budgetId());
+                    }
 
-                double newSpentAmount = budget.getTotalSpent() + requestBody.amount().doubleValue();
-                if (newSpentAmount > budget.getMaxSpending()) {
-                    throw new IllegalArgumentException("Budget limit of " + budget.getMaxSpending() +" exceeded for budget.");
+                    double newSpentAmount = budget.getTotalSpent() + requestBody.amount().doubleValue();
+                    if (newSpentAmount > budget.getMaxSpending()) {
+                        throw new IllegalArgumentException("Budget limit of " + budget.getMaxSpending() +" exceeded for budget.");
+                    }
+                    budget.setTotalSpent(newSpentAmount);
+                    budgetRepository.save(budget);
                 }
-                budget.setTotalSpent(newSpentAmount);
-                budgetRepository.save(budget);
             }catch(Exception e) {
-                throw new DuplicateResourceException("There are multiple budgets with this category");
+                throw new DuplicateResourceException("There are multiple budgets with this category" + e.getMessage());
             }
 
 
@@ -266,10 +269,13 @@ public class TransactionServiceImpl implements TransactionService {
 
         List<Transaction> recurringTransactions = transactionRepository.findByUserAndIsRecurringTrue(currentUser);
 
+        LocalDate projectedStartDate = filterRequest.projectedStartDate() != null ? filterRequest.projectedStartDate() : LocalDate.now();
+        LocalDate projectedEndDate = filterRequest.projectedEndDate() != null ? filterRequest.projectedEndDate() : LocalDate.now().plusYears(1);
+
         List<ProjectedBillDto> allProjectedBills = TransactionUtil.generateProjectedInstances(
                 recurringTransactions,
-                filterRequest.projectedStartDate() != null ? filterRequest.projectedStartDate() : LocalDate.now(),
-                filterRequest.projectedEndDate() != null ? filterRequest.projectedEndDate() : LocalDate.now().plusYears(1)
+                projectedStartDate,
+                projectedEndDate
         );
 
         List<ProjectedBillDto> filteredProjectedBills = allProjectedBills.stream()
@@ -294,8 +300,8 @@ public class TransactionServiceImpl implements TransactionService {
         ProjectedBillsSummaryDto summary = calculateProjectedBillsSummary(
                 allProjectedBills,
                 currentUser,
-                filterRequest.paidStartDate(),
-                filterRequest.paidEndDate()
+                filterRequest.paidStartDate() != null ? filterRequest.paidStartDate() : LocalDate.now().minusMonths(3),
+                filterRequest.paidEndDate() != null ? filterRequest.paidEndDate() : LocalDate.now().plusYears(1)
         );
 
         if (pageable.getSort().isSorted()) {
@@ -315,16 +321,16 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
 
-//        int start = (int) pageable.getOffset();
-//        int end = Math.min((start + pageable.getPageSize()), filteredProjectedBills.size());
-//        Page<ProjectedBillDto> projectedBillsPage = new PageImpl<>(
-//                filteredProjectedBills.subList(start, end),
-//                pageable,
-//                filteredProjectedBills.size()
-//        );
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), filteredProjectedBills.size());
+        Page<ProjectedBillDto> projectedBillsPage = new PageImpl<>(
+                filteredProjectedBills.subList(start, end),
+                pageable,
+                filteredProjectedBills.size()
+        );
 
         return ProjectedBillsResponseDto.builder()
-                .projectedBills(filteredProjectedBills)
+                .projectedBills(projectedBillsPage)
                 .summary(summary)
                 .build();
     }
@@ -353,17 +359,19 @@ public class TransactionServiceImpl implements TransactionService {
         BigDecimal dueBillsValue = BigDecimal.ZERO;
         BigDecimal totalUpcomingBills = BigDecimal.ZERO;
         BigDecimal paidBillsValue = BigDecimal.ZERO;
-
-        LocalDate today = LocalDate.now();
-
         int dueBillsCount = 0;
         int totalUpcomingBillsCount = 0;
         int paidBillsCount = 0;
+
+        LocalDate today = LocalDate.now();
+        LocalDate sevenDaysFromNow = today.plusDays(7);
+
+
         for (ProjectedBillDto bill : allProjectedBills) {
-            if (!bill.dueDate().isAfter(today)) {
+            if (bill.dueDate().isBefore(today) || bill.dueDate().isEqual(today)) {
                 dueBillsValue = dueBillsValue.add(bill.amount());
                 dueBillsCount += 1;
-            } else {
+            } else if(bill.dueDate().isAfter(today) && !bill.dueDate().isAfter(sevenDaysFromNow)) {
                 totalUpcomingBills = totalUpcomingBills.add(bill.amount());
                 totalUpcomingBillsCount += 1;
             }
@@ -371,22 +379,26 @@ public class TransactionServiceImpl implements TransactionService {
 
 
         if (paidStartDate != null && paidEndDate != null) {
-            List<Transaction> actualTransactionsInPaidPeriod = transactionRepository.findByUserAndTransactionDateBetweenAndIsRecurringFalse(
+            List<Transaction> actualTransactionsInPaidPeriod = transactionRepository.findByUserAndTransactionDateBetween(
                     currentUser, paidStartDate, paidEndDate
             );
 
-            List<String> recurringBillTitles = new ArrayList<>();
-            for (Transaction transaction : transactionRepository.findByUserAndIsRecurringTrue(currentUser)) {
-                recurringBillTitles.add(transaction.getRecipientSender().toLowerCase());
-            }
+
+            List<Transaction> recurringTemplates = transactionRepository.findByUserAndIsRecurringTrue(currentUser);
+            Set<String> recurringExpenseTitles = recurringTemplates.stream()
+                    .filter(t -> t.getType() == TransactionType.EXPENSE)
+                    .map(Transaction::getRecipientSender)
+                    .map(String::toLowerCase)
+                    .collect(Collectors.toSet());
 
             for (Transaction actualTxn : actualTransactionsInPaidPeriod) {
                 if (actualTxn.getType() == TransactionType.EXPENSE &&
-                        recurringBillTitles.contains(actualTxn.getRecipientSender().toLowerCase())) {
+                        recurringExpenseTitles.contains(actualTxn.getRecipientSender().toLowerCase())) {
                     paidBillsValue = paidBillsValue.add(actualTxn.getAmount());
                     paidBillsCount += 1;
                 }
             }
+
         }
 
         return ProjectedBillsSummaryDto.builder()

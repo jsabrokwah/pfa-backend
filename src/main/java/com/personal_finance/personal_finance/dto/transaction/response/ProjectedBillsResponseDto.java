@@ -7,7 +7,7 @@ import java.util.List;
 
 @Builder
 public record ProjectedBillsResponseDto(
-        List<ProjectedBillDto> projectedBills,
+        Page<ProjectedBillDto> projectedBills,
         ProjectedBillsSummaryDto summary
 ) {
 }

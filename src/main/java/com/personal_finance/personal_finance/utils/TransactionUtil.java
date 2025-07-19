@@ -20,7 +20,7 @@ public class TransactionUtil {
         for (Transaction transaction : recurringTransactions) {
             LocalDate currentProjectedDate = transaction.getTransactionDate();
 
-            if (currentProjectedDate.isBefore(today)) {
+            if (currentProjectedDate.isBefore(today) || currentProjectedDate.isEqual(today)) {
                 currentProjectedDate = getNextDueDateFromToday(transaction, today);
             }
 
