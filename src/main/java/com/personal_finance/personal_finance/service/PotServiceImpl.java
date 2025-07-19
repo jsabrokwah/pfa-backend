@@ -13,6 +13,8 @@ import com.personal_finance.personal_finance.exception.ResourceNotFoundException
 import com.personal_finance.personal_finance.mapper.PotMapper;
 import com.personal_finance.personal_finance.repository.PotRepository;
 import com.personal_finance.personal_finance.repository.UserRepository;
+import com.personal_finance.personal_finance.security.AuthUser;
+import com.personal_finance.personal_finance.service.transaction.TransactionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
