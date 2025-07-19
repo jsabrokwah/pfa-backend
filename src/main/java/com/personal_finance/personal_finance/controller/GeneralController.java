@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/v1")
-@Tag(name = "Dashboard View", description = "Operations related to dashboard data retrieval")
+@Tag(name = "Dashboard View", description = "This gives the data of the dashboard overview")
 public class GeneralController {
 
     private final GeneralApplicationService applicationService;
