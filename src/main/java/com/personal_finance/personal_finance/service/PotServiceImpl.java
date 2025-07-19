@@ -13,9 +13,10 @@ import com.personal_finance.personal_finance.exception.ResourceNotFoundException
 import com.personal_finance.personal_finance.mapper.PotMapper;
 import com.personal_finance.personal_finance.repository.PotRepository;
 import com.personal_finance.personal_finance.repository.UserRepository;
-import com.personal_finance.personal_finance.service.transaction.TransactionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,13 +36,19 @@ public class PotServiceImpl implements PotService{
     private final ColorTagService colorTagService;
     private final TransactionService transactionService;
 
-    @Transactional
-    public PotResponse createPot(PotRequest request, Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId));
+    private boolean  findByUserIdAndName(Long userId, String name) {
+        return potRepository.existsByUserIdAndName(userId, name);
+    }
 
-        if (potRepository.findByNameAndUser_Id(request.name(), userId).isPresent()) {
-            throw new DuplicatePotException("Pot with name '" + request.name() + "' already exists for this user.");
+    @Transactional
+    @PreAuthorize("isAuthenticated()")
+    public PotResponse createPot(PotRequest request) {
+        AuthUser authUser = (AuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        User user = userRepository.findById(authUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Something went wrong"));
+
+        if (findByUserIdAndName(authUser.getId(), request.name())) {
+            throw new DuplicatePotException("Pot with same name already exists");
         }
 
         ColorTag colorTag = colorTagService.getColorTagById(request.colorTagId());
@@ -54,15 +61,15 @@ public class PotServiceImpl implements PotService{
         }
 
         Pot savedPot = potRepository.save(pot);
-        log.info("Pot '{}' created for user ID {}.", savedPot.getName(), userId);
+        log.info("Pot '{}' created for user ID {}.", savedPot.getName(), authUser.getId());
         return potMapper.toDto(savedPot);
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAuthority('USER') and @potOwnerShipService.checkOwnerShip(#potId, authentication.principal.id)")
     public PotResponse getPotById(Long potId, Long userId) {
-        Pot pot = potRepository.findByIdAndUser_Id(potId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID: " + potId + " or does not belong to user."));
-
+        Pot pot = potRepository.findById(potId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pot not found"));
         log.debug("Pot {} retrieved for user ID {}.", potId, userId);
         return potMapper.toDto(pot);
     }
@@ -77,17 +84,11 @@ public class PotServiceImpl implements PotService{
     }
 
     @Transactional
-    public PotResponse updatePot(Long potId, PotRequest request, Long userId) {
-        Pot existingPot = potRepository.findByIdAndUser_Id(potId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID: " + potId + " or does not belong to user."));
-
-        if (!existingPot.getName().equals(request.name()) &&
-                potRepository.findByNameAndUser_Id(request.name(), userId).isPresent()) {
-            throw new DuplicatePotException("Pot with name '" + request.name() + "' already exists for this user.");
-        }
+    @PreAuthorize("hasAuthority('USER') and @potOwnerShipService.checkOwnerShip(#potId, authentication.principal.id)")
+    public PotResponse updatePot(Long potId, PotRequest request) {
+        Pot existingPot = getPotById(potId);
 
         ColorTag colorTag = colorTagService.getColorTagById(request.colorTagId());
-
         existingPot.setName(request.name());
         existingPot.setTargetAmount(request.targetAmount());
         existingPot.setColorTag(colorTag);
@@ -96,35 +97,32 @@ public class PotServiceImpl implements PotService{
         existingPot.setStatus(request.status());
 
         Pot updatedPot = potRepository.save(existingPot);
-        log.info("Pot {} updated for user ID {}.", potId, userId);
+        log.info("Pot {} updated for user ID.", potId);
         return potMapper.toDto(updatedPot);
     }
 
     @Transactional
+    @PreAuthorize("hasAuthority('USER') and @potOwnerShipService.checkOwnerShip(#potId, authentication.principal.id)")
     public void deletePot(Long potId, Long userId) {
-        Pot potToDelete = potRepository.findByIdAndUser_Id(potId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID: " + potId + " or does not belong to user."));
-
+        Pot potToDelete = getPotById(potId);
         if (potToDelete.getCurrentAmount().compareTo(BigDecimal.ZERO) > 0) {
             transactionService.createPotTransaction(TransactionType.INCOME, potToDelete.getCurrentAmount(), potToDelete.getName());
 //            userService.updateBalance(userId, potToDelete.getCurrentAmount()); // Add funds back to user's main balance
             log.info("Moved remaining {} from pot {} back to user {}'s main balance before deletion.",
                     potToDelete.getCurrentAmount(), potId, userId);
         }
-
-
         potRepository.delete(potToDelete);
         log.info("Pot {} deleted for user ID {}.", potId, userId);
     }
 
     @Transactional
+    @PreAuthorize("hasAuthority('USER') and @potOwnerShipService.checkOwnerShip(#potId, authentication.principal.id)")
     public PotResponse addFundsToPot(Long potId, Long userId, BigDecimal amount) {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount to add must be positive.");
         }
 
-        Pot pot = potRepository.findByIdAndUser_Id(potId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID: " + potId + " or does not belong to user."));
+        Pot pot = getPotById(potId);
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + userId)); // Should not happen if pot exists for user
@@ -148,13 +146,13 @@ public class PotServiceImpl implements PotService{
     }
 
     @Transactional
+    @PreAuthorize("hasAuthority('USER') and @potOwnerShipService.checkOwnerShip(#potId, authentication.principal.id)")
     public PotResponse withdrawFundsFromPot(Long potId, Long userId, BigDecimal amount) {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount to withdraw must be positive.");
         }
 
-        Pot pot = potRepository.findByIdAndUser_Id(potId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID: " + potId + " or does not belong to user."));
+        Pot pot = getPotById(potId);
 
         if (pot.getCurrentAmount().compareTo(amount) < 0) {
             throw new InsufficientFundsException("Insufficient funds in pot " + pot.getName() + " to withdraw.");
@@ -174,10 +172,10 @@ public class PotServiceImpl implements PotService{
         return potMapper.toDto(updatedPot);
     }
 
-
-    // Helper method for @PreAuthorize checks in controllers
-    @Transactional(readOnly = true)
-    public boolean isOwner(Long potId, Long userId) {
-        return potRepository.findByIdAndUser_Id(potId, userId).isPresent();
+    private Pot getPotById(Long id){
+        return potRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID"));
     }
+
+
 }

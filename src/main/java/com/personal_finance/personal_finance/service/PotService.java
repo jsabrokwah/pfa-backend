@@ -9,7 +9,7 @@ import java.util.List;
 
 public interface PotService {
     @Transactional
-    PotResponse createPot(PotRequest request, Long userId);
+    PotResponse createPot(PotRequest request);
 
     @Transactional(readOnly = true)
     PotResponse getPotById(Long potId, Long userId);
@@ -18,7 +18,7 @@ public interface PotService {
     List<PotResponse> getAllPots(Long userId);
 
     @Transactional
-    PotResponse updatePot(Long potId, PotRequest request, Long userId);
+    PotResponse updatePot(Long potId, PotRequest request);
 
     @Transactional
     void deletePot(Long potId, Long userId);
@@ -29,6 +29,4 @@ public interface PotService {
     @Transactional
     PotResponse withdrawFundsFromPot(Long potId, Long userId, BigDecimal amount);
 
-    @Transactional(readOnly = true)
-    boolean isOwner(Long potId, Long userId);
 }

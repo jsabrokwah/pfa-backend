@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -29,28 +30,25 @@ public class PotController {
 
     private final PotService potService;
 
-    private Long getCurrentUserId(Authentication authentication) {
-        return ((AuthUser) authentication.getPrincipal()).getId();
+    private Long getCurrentUserId() {
+        AuthUser authUser = (AuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        return authUser.getId();
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('USER')")
     public ResponseEntity<ApiResponse<PotResponse>> createPot(
-            @Valid @RequestBody PotRequest request,
-            Authentication authentication) {
-        Long userId = getCurrentUserId(authentication);
+            @Valid @RequestBody PotRequest request) {
+        Long userId = getCurrentUserId();
         log.info("Creating pot for user ID: {}", userId);
-        PotResponse response = potService.createPot(request, userId);
+        PotResponse response = potService.createPot(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new ApiResponse<>(true, "Pot created successfully", response));
     }
 
     @GetMapping("/{potId}")
-    @PreAuthorize("hasAuthority('USER') and @potService.isOwner(#potId, principal.id)")
     public ResponseEntity<ApiResponse<PotResponse>> getPotById(
-            @PathVariable Long potId,
-            Authentication authentication) {
-        Long userId = getCurrentUserId(authentication);
+            @PathVariable Long potId) {
+        Long userId = getCurrentUserId();
         log.info("Retrieving pot {} for user ID: {}", potId, userId);
         PotResponse response = potService.getPotById(potId, userId);
         return ResponseEntity.status(HttpStatus.OK)
@@ -58,10 +56,9 @@ public class PotController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('USER')")
     public ResponseEntity<ApiResponse<List<PotResponse>>> getAllPots(
             Authentication authentication) {
-        Long userId = getCurrentUserId(authentication);
+        Long userId = getCurrentUserId();
         log.info("Retrieving all pots for user ID: {}", userId);
         List<PotResponse> responses = potService.getAllPots(userId);
         return ResponseEntity.status(HttpStatus.OK)
@@ -69,24 +66,20 @@ public class PotController {
     }
 
     @PutMapping("/{potId}")
-    @PreAuthorize("hasAuthority('USER') and @potService.isOwner(#potId, principal.id)")
     public ResponseEntity<ApiResponse<PotResponse>> updatePot(
             @PathVariable Long potId,
-            @Valid @RequestBody PotRequest request,
-            Authentication authentication) {
-        Long userId = getCurrentUserId(authentication);
+            @Valid @RequestBody PotRequest request) {
+        Long userId = getCurrentUserId();
         log.info("Updating pot {} for user ID: {}", potId, userId);
-        PotResponse response = potService.updatePot(potId, request, userId);
+        PotResponse response = potService.updatePot(potId, request);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(new ApiResponse<>(true, "Pot updated successfully", response));
     }
 
     @DeleteMapping("/{potId}")
-    @PreAuthorize("hasAuthority('USER') and @potService.isOwner(#potId, principal.id)")
     public ResponseEntity<ApiResponse<Void>> deletePot(
-            @PathVariable Long potId,
-            Authentication authentication) {
-        Long userId = getCurrentUserId(authentication);
+            @PathVariable Long potId) {
+        Long userId = getCurrentUserId();
         log.info("Deleting pot {} for user ID: {}", potId, userId);
         potService.deletePot(potId, userId);
         return ResponseEntity.status(HttpStatus.OK)
@@ -94,12 +87,10 @@ public class PotController {
     }
 
     @PostMapping("/{potId}/add-funds")
-    @PreAuthorize("hasAuthority('USER') and @potService.isOwner(#potId, principal.id)")
     public ResponseEntity<ApiResponse<PotResponse>> addFundsToPot(
             @PathVariable Long potId,
-            @RequestBody PotTransactionRequest potTransactionRequest,
-            Authentication authentication) {
-        Long userId = getCurrentUserId(authentication);
+            @RequestBody PotTransactionRequest potTransactionRequest) {
+        Long userId = getCurrentUserId();
         log.info("Adding funds to pot {} for user ID {}. Amount: {}", potId, userId, potTransactionRequest.amount());
         PotResponse response = potService.addFundsToPot(potId, userId, potTransactionRequest.amount());
         return ResponseEntity.status(HttpStatus.OK)
@@ -107,12 +98,10 @@ public class PotController {
     }
 
     @PostMapping("/{potId}/withdraw-funds")
-    @PreAuthorize("hasAuthority('USER') and @potService.isOwner(#potId, principal.id)")
     public ResponseEntity<ApiResponse<PotResponse>> withdrawFundsFromPot(
             @PathVariable Long potId,
-            @RequestBody PotTransactionRequest potTransactionRequest,
-            Authentication authentication) {
-        Long userId = getCurrentUserId(authentication);
+            @RequestBody PotTransactionRequest potTransactionRequest) {
+        Long userId = getCurrentUserId();
         log.info("Withdrawing funds from pot {} for user ID {}. Amount: {}", potId, userId, potTransactionRequest.amount());
         PotResponse response = potService.withdrawFundsFromPot(potId, userId, potTransactionRequest.amount());
         return ResponseEntity.status(HttpStatus.OK)
