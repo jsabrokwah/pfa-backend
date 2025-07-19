@@ -26,4 +26,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     List<Transaction> findByUserOrderByTransactionDateDesc(User currentUser, PageRequest pageRequest);
 
     List<Transaction> findByUserAndIsRecurringTrueOrderByCreatedAtDesc(User currentUser, PageRequest pageRequest);
+
+    List<Transaction> findByUserAndTransactionDateBetween( User currentUser, LocalDate paidPeriodStartDate, LocalDate paidPeriodEndDate);
 }
