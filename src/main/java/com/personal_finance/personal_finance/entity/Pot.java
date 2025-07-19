@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -25,20 +26,22 @@ public class Pot {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String name;
 
     @Column(nullable = false, precision = 19, scale = 4)
+    @ColumnDefault("0.00")
     private BigDecimal targetAmount;
 
     @Column(nullable = false, precision = 19, scale = 4)
+    @ColumnDefault("0.00")
     private BigDecimal currentAmount;
 
     @ManyToOne(optional = false)
     private ColorTag colorTag;
 
     @Column(nullable = false)
-    private LocalDateTime startDate; // When the pot was started
+    private LocalDateTime startDate;
 
     @Column
     private LocalDateTime endDate;
@@ -56,9 +59,6 @@ public class Pot {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
-        if (currentAmount == null) {
-            currentAmount = BigDecimal.ZERO;
-        }
     }
 
     @PreUpdate
