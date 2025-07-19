@@ -11,6 +11,7 @@ import com.personal_finance.personal_finance.entity.Budget;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.ColorTag;
 import com.personal_finance.personal_finance.entity.User;
+import com.personal_finance.personal_finance.exception.ResourceExistsException;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.BudgetMapper;
 import com.personal_finance.personal_finance.repository.BudgetRepository;
@@ -58,11 +59,19 @@ public class BudgetServiceImpl implements BudgetService {
                 .orElseThrow(()-> new ResourceNotFoundException("Budget not found"));
     }
 
+    public void checkExistingCategory(Long userId, Long categoryId) {
+        boolean exists = budgetRepository.existsByUserIdAndCategoryId(userId, categoryId);
+        if (exists) {
+            throw new ResourceExistsException("A budget exists for this category");
+        }
+    }
+
     @Override
     @PreAuthorize("isAuthenticated()")
     public BudgetResponse createBudget(BudgetRequest budgetRequest) {
         AuthUser authUser = (AuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         User user = userService.getUser(authUser.getId());
+        checkExistingCategory(authUser.getId(),budgetRequest.categoryId());
         ColorTag colorTag = colorTagService.getColorTagById(budgetRequest.colorTagId());
         Category category = categoryService.getCategoryById(budgetRequest.categoryId());
         Budget budgetEntity = Budget.builder()

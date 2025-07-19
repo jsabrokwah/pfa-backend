@@ -163,6 +163,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
+    @ExceptionHandler(ResourceExistsException.class)
+    public ResponseEntity<ErrorResponse> handleResourceExistsException(
+            ResourceExistsException ex, HttpServletRequest request) {
+
+        logger.warn("ResourceExistsException: {}", ex.getMessage());
+
+        ErrorResponse errorResponse = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ex.getMessage(),
+                LocalDateTime.now(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
     @ExceptionHandler(ForbiddenActionException.class)
     public ResponseEntity<ErrorResponse> handleForbiddenActionException(
             ForbiddenActionException ex, HttpServletRequest request) {
