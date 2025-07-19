@@ -11,7 +11,8 @@ import java.util.Optional;
 @Repository
 public interface PotRepository extends JpaRepository<Pot, Long> {
     List<Pot> findByUser_Id(Long userId);
-    Optional<Pot> findByIdAndUser_Id(Long potId, Long userId);
+    boolean existsByIdAndUserId(Long potId, Long userId);
+    boolean existsByUserIdAndName(Long userId, String name);
     Optional<Pot> findByNameAndUser_Id(String name, Long userId);
 
     List<Pot> findAllByUser(User user);
