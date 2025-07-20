@@ -6,9 +6,13 @@ import com.personal_finance.personal_finance.dto.UserResponse;
 import com.personal_finance.personal_finance.dto.request.ChangePasswordRequest;
 import com.personal_finance.personal_finance.dto.request.UserUpdateRequest;
 import com.personal_finance.personal_finance.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -37,9 +41,11 @@ public class UserController {
     }
 
     @PutMapping("/{userId}/profile-image")
+    @Operation(summary = "Update user profile image")
     @PreAuthorize("hasAuthority('USER') and #userId == authentication.principal.id")
     public ResponseEntity<ApiResponse<UserResponse>> updateProfileImage(
             @PathVariable Long userId,
+            @Parameter(description = "Profile image file", content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE))
             @RequestParam("file") MultipartFile file) throws IOException {
 
         UserResponse response = userService.updateProfileImage(userId, file);
