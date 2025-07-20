@@ -461,8 +461,8 @@ ORDER BY b.id;
 
 
     private void checkBudgetEditMaxSpendingMustNotBeLessThanCurrentSpent(Double currentSpent, Double newMaxSpent) {
-        if(newMaxSpent < currentSpent) {
-            throw new BudgetEditCheckException("Budget new spending limit must greater than total spent limit");
+        if(Double.compare(newMaxSpent, currentSpent) < 0) {
+            throw new BudgetEditCheckException("The new budget spending limit must not be less than the total amount already spent.");
         }
     }
 
