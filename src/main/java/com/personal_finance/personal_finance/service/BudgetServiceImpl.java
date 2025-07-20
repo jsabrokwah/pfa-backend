@@ -11,6 +11,7 @@ import com.personal_finance.personal_finance.entity.Budget;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.ColorTag;
 import com.personal_finance.personal_finance.entity.User;
+import com.personal_finance.personal_finance.exception.PotEditCheckException;
 import com.personal_finance.personal_finance.exception.ResourceExistsException;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.BudgetMapper;
