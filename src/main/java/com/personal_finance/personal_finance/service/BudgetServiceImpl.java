@@ -11,6 +11,7 @@ import com.personal_finance.personal_finance.entity.Budget;
 import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.ColorTag;
 import com.personal_finance.personal_finance.entity.User;
+import com.personal_finance.personal_finance.exception.BudgetEditCheckException;
 import com.personal_finance.personal_finance.exception.PotEditCheckException;
 import com.personal_finance.personal_finance.exception.ResourceExistsException;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
@@ -93,6 +94,10 @@ public class BudgetServiceImpl implements BudgetService {
         ColorTag colorTag = colorTagService.getColorTagById(budgetRequest.colorTagId());
         Category category = categoryService.getCategoryById(budgetRequest.categoryId());
         Budget oldBudget = getBudgetById(id);
+        checkBudgetEditMaxSpendingMustNotBeLessThanCurrentSpent(
+                oldBudget.getTotalSpent(),
+                budgetRequest.maxSpending()
+        );
         oldBudget.setCategory(category);
         oldBudget.setColorTag(colorTag);
         oldBudget.setMaxSpending(budgetRequest.maxSpending());
@@ -452,6 +457,13 @@ ORDER BY b.id;
     private void handleJsonError(String fieldName, String json, Exception e) {
         System.err.printf("ERROR: Failed to parse %s JSON: %s%n", fieldName, json);
         e.printStackTrace();
+    }
+
+
+    private void checkBudgetEditMaxSpendingMustNotBeLessThanCurrentSpent(Double currentSpent, Double newMaxSpent) {
+        if(newMaxSpent < currentSpent) {
+            throw new BudgetEditCheckException("Budget new spending limit must greater than total spent limit");
+        }
     }
 
 }
