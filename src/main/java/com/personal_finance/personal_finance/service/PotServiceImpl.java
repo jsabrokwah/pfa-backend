@@ -9,6 +9,7 @@ import com.personal_finance.personal_finance.enums.PotStatus;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 import com.personal_finance.personal_finance.exception.DuplicatePotException;
 import com.personal_finance.personal_finance.exception.InsufficientFundsException;
+import com.personal_finance.personal_finance.exception.PotEditCheckException;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.mapper.PotMapper;
 import com.personal_finance.personal_finance.repository.PotRepository;
@@ -89,7 +90,10 @@ public class PotServiceImpl implements PotService{
     @PreAuthorize("hasAuthority('USER') and @potOwnerShipService.checkOwnerShip(#potId, authentication.principal.id)")
     public PotResponse updatePot(Long potId, PotRequest request) {
         Pot existingPot = getPotById(potId);
-
+        checkPotEditTargetNotBeLessThanCurrentSpent(
+                existingPot.getCurrentAmount(),
+                request.targetAmount()
+        );
         ColorTag colorTag = colorTagService.getColorTagById(request.colorTagId());
         existingPot.setName(request.name());
         existingPot.setTargetAmount(request.targetAmount());
@@ -177,6 +181,13 @@ public class PotServiceImpl implements PotService{
     private Pot getPotById(Long id){
         return potRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pot not found with ID"));
+    }
+
+
+    private void checkPotEditTargetNotBeLessThanCurrentSpent(BigDecimal currentSpent, BigDecimal newTarget) {
+        if(newTarget.compareTo(currentSpent) < 0) {
+            throw new PotEditCheckException("Pot new target must greater than current amount");
+        }
     }
 
 
