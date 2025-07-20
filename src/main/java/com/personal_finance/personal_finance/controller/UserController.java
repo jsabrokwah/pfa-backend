@@ -40,19 +40,18 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(true, "User profile retrieved successfully", userResponse));
     }
 
-    @PutMapping("/{userId}/profile-image")
+    @PutMapping(value = "/{userId}/profile-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Update user profile image")
     @PreAuthorize("hasAuthority('USER') and #userId == authentication.principal.id")
     public ResponseEntity<ApiResponse<UserResponse>> updateProfileImage(
             @PathVariable Long userId,
-            @Parameter(description = "Profile image file", content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE))
-            @RequestParam("file") MultipartFile file) throws IOException {
+            @Parameter(description = "Profile image file")
+            @RequestPart("file") MultipartFile file) throws IOException {
 
         UserResponse response = userService.updateProfileImage(userId, file);
         return ResponseEntity.ok(
                 new ApiResponse<>(true, "Profile image updated successfully", response));
     }
-
 
     @PutMapping("/{userId}")
     @PreAuthorize("hasAuthority('USER') and #userId == authentication.principal.id")
