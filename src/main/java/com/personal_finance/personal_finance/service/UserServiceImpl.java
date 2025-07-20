@@ -63,12 +63,10 @@ public class UserServiceImpl implements UserService{
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Delete old image if exists
         if (user.getProfileImageUrl() != null) {
             s3Service.deleteFile(user.getProfileImageUrl());
         }
 
-        // Upload new image
         String imageUrl = s3Service.uploadFile(file);
         user.setProfileImageUrl(imageUrl);
         userRepository.save(user);
@@ -83,7 +81,6 @@ public class UserServiceImpl implements UserService{
         user.setFullName(request.fullName());
         user.setEmail(request.email());
 
-        // Only update image if URL is provided
         if (request.profileImageUrl() != null) {
             user.setProfileImageUrl(request.profileImageUrl());
         }
