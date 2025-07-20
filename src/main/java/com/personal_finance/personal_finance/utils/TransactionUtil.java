@@ -29,7 +29,7 @@ public class TransactionUtil {
                     : projectionEndDate;
 
 
-            while (currentProjectedDate.isBefore(effectiveProjectionEndDate.plusDays(1))) {
+            while (!currentProjectedDate.isAfter(effectiveProjectionEndDate)) {
                 if (!currentProjectedDate.isBefore(projectionStartDate)) {
                     projectedBills.add(ProjectedBillDto.builder()
                             .transactionId(transaction.getId())

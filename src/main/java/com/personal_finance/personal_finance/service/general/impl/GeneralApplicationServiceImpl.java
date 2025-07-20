@@ -177,14 +177,13 @@ public class GeneralApplicationServiceImpl implements GeneralApplicationService 
         );
 
         Set<String> recurringExpenseTitles = recurringTemplates.stream()
-                .filter(t -> t.getType() == TransactionType.EXPENSE)
+
                 .map(Transaction::getRecipientSender)
                 .map(String::toLowerCase)
                 .collect(Collectors.toSet());
 
         for (Transaction actualTxn : actualTransactionsInPaidPeriod) {
-            if (actualTxn.getType() == TransactionType.EXPENSE &&
-                    recurringExpenseTitles.contains(actualTxn.getRecipientSender().toLowerCase())) {
+            if (recurringExpenseTitles.contains(actualTxn.getRecipientSender().toLowerCase())) {
                 paidRecurringBillsValue = paidRecurringBillsValue.add(actualTxn.getAmount());
             }
         }
@@ -238,11 +237,7 @@ public class GeneralApplicationServiceImpl implements GeneralApplicationService 
                             .build());
                 }
 
-                LocalDate nextDate = this.getNextDate(currentProjectedDate, transaction.getFrequency());
-//                if (nextDate.isBefore(currentProjectedDate) || nextDate.isEqual(currentProjectedDate)) {
-//                    break;
-//                }
-                currentProjectedDate = nextDate;
+                currentProjectedDate = this.getNextDate(currentProjectedDate, transaction.getFrequency());
             }
         }
         return projectedBills;
