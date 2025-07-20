@@ -9,6 +9,7 @@ import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
+import com.personal_finance.personal_finance.exception.InsufficientFundsException;
 import com.personal_finance.personal_finance.exception.ResourceNotFoundException;
 import com.personal_finance.personal_finance.exception.transaction.DuplicateResourceException;
 import com.personal_finance.personal_finance.mapper.transaction.TransactionMapper;
@@ -187,12 +188,11 @@ public class TransactionServiceImpl implements TransactionService {
 
 
         if (updateRequest.removeExistingImage() != null && updateRequest.removeExistingImage()) {
-//            deleteImage(existingTransaction.getTransactionImage());
             existingTransaction.setTransactionImage(null);
         }
 
         if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
-//            deleteImage(existingTransaction.getTransactionImage());
+
             try {
                 String newImageUrl = imageUpload.saveImage(updateRequest.transactionImageFile(), uploadDir);
                 existingTransaction.setTransactionImage(newImageUrl);
@@ -244,14 +244,6 @@ public class TransactionServiceImpl implements TransactionService {
             currentUser.setCurrentBalance(currentUser.getCurrentBalance().subtract(transaction.getAmount()));
         } else if (transaction.getType() == TransactionType.EXPENSE) {
             currentUser.setCurrentBalance(currentUser.getCurrentBalance().add(transaction.getAmount()));
-        }
-
-        if (transaction.getTransactionImage() != null) {
-            try {
-//                 deleteImage(transaction.getTransactionImage());
-            } catch (Exception e) {
-                throw new RuntimeException("Failed to delete transaction image: " + e.getMessage(), e);
-            }
         }
 
         transactionRepository.delete(transaction);
@@ -345,6 +337,9 @@ public class TransactionServiceImpl implements TransactionService {
                 throw new IllegalArgumentException("Expense amount exceeds available balance");
             }
             newBalance = newBalance.subtract(amount);
+        }
+        if (newBalance.compareTo(BigDecimal.ZERO) < 0) {
+            throw new InsufficientFundsException("Insufficient balance. New balance cannot be negative.");
         }
         return newBalance;
     }
@@ -452,6 +447,7 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         BigDecimal newBalance = getNewBalance(transactionType, currentUser, amount);
+
         Category potCategory = categoryRepository.findByName("Pot")
                 .orElseGet(() -> categoryRepository.save(Category.builder()
                         .name("Pot")
