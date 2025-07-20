@@ -32,6 +32,7 @@ public class TransactionMapper {
                 transaction.getId(),
                 transaction.getTransactionImage(),
                 transaction.getRecipientSender(),
+                transaction.getType(),
                 transaction.getAmount(),
                 transaction.getTransactionDate()
         );

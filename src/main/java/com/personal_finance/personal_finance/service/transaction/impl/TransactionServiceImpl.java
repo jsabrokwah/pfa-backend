@@ -386,14 +386,12 @@ public class TransactionServiceImpl implements TransactionService {
 
             List<Transaction> recurringTemplates = transactionRepository.findByUserAndIsRecurringTrue(currentUser);
             Set<String> recurringExpenseTitles = recurringTemplates.stream()
-                    .filter(t -> t.getType() == TransactionType.EXPENSE)
                     .map(Transaction::getRecipientSender)
                     .map(String::toLowerCase)
                     .collect(Collectors.toSet());
 
             for (Transaction actualTxn : actualTransactionsInPaidPeriod) {
-                if (actualTxn.getType() == TransactionType.EXPENSE &&
-                        recurringExpenseTitles.contains(actualTxn.getRecipientSender().toLowerCase())) {
+                if (recurringExpenseTitles.contains(actualTxn.getRecipientSender().toLowerCase())) {
                     paidBillsValue = paidBillsValue.add(actualTxn.getAmount());
                     paidBillsCount += 1;
                 }
