@@ -21,7 +21,8 @@ public class TransactionMapper {
                 transaction.getFrequency(),
                 transaction.getEndDate(),
                 transaction.getTransactionImage(),
-                transaction.getCategory().getId()
+                transaction.getCategory().getId(),
+                transaction.getCreatedAt()
         );
     }
 

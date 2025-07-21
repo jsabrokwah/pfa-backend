@@ -23,10 +23,7 @@ import com.personal_finance.personal_finance.service.transaction.TransactionServ
 import com.personal_finance.personal_finance.utils.TransactionUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
@@ -143,7 +140,13 @@ public class TransactionServiceImpl implements TransactionService {
                 searchKeyword
         );
 
-        Page<Transaction> transactionsPage = transactionRepository.findAll(specification, pageable);
+        Pageable sortedPageable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                Sort.by(Sort.Direction.ASC, "id")
+        );
+
+        Page<Transaction> transactionsPage = transactionRepository.findAll(specification, sortedPageable);
 
         return transactionsPage.map(TransactionMapper::toResponse);
     }
