@@ -1,0 +1,21 @@
+name: Trigger Staging to Production Workflow
+
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - prod
+
+jobs:
+  trigger-workflow:
+    # Only run when PR is merged (not when closed without merging)
+    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'prod' && github.event.pull_request.head.ref == 'staging'
+    runs-on: self-hosted
+    steps:
+      - name: Trigger DevOps Workflow
+        uses: peter-evans/repository-dispatch@v2
+        with:
+          token: ${{ secrets.REPO_ACCESS_TOKEN }}
+          repository: AmaliTech-Training-Academy/personal-finance-devops
+          event-type: backend-staging-to-prod-merged
+          client-payload: '{"pr_title": "${{ github.event.pull_request.title }}", "pr_author": "${{ github.event.pull_request.user.login }}", "pr_url": "${{ github.event.pull_request.html_url }}", "target_branch": "${{ github.event.pull_request.base.ref }}", "commit_sha": "${{ github.event.pull_request.merge_commit_sha }}"}'
