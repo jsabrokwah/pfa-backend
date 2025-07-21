@@ -5,6 +5,7 @@ import com.personal_finance.personal_finance.enums.transaction.TransactionType;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record TransactionResponse(Long id,
@@ -18,5 +19,6 @@ public record TransactionResponse(Long id,
                                   TransactionFrequency frequency,
                                   LocalDate endDate,
                                   String transactionImage,
-                                  Long categoryId) {
+                                  Long categoryId,
+                                  LocalDateTime createdAt) {
 }
