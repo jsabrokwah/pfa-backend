@@ -137,7 +137,6 @@ public class PotServiceImpl implements PotService{
             throw new InsufficientFundsException("Insufficient funds in your main balance to add to this pot.");
         }
 
-//        userService.updateBalance(userId, amount.negate());
         transactionService.createPotTransaction(TransactionType.EXPENSE, amount, pot.getName());
         pot.setCurrentAmount(pot.getCurrentAmount().add(amount));
 

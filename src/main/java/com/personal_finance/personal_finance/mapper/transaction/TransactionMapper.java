@@ -20,7 +20,8 @@ public class TransactionMapper {
                 transaction.isRecurring(),
                 transaction.getFrequency(),
                 transaction.getEndDate(),
-                transaction.getTransactionImage()
+                transaction.getTransactionImage(),
+                transaction.getCategory().getId()
         );
     }
 
