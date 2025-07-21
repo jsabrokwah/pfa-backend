@@ -17,5 +17,6 @@ public record TransactionResponse(Long id,
                                   boolean isRecurring,
                                   TransactionFrequency frequency,
                                   LocalDate endDate,
-                                  String transactionImage) {
+                                  String transactionImage,
+                                  Long categoryId) {
 }
