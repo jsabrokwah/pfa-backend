@@ -32,6 +32,15 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
 
     List<Transaction> findByUserAndTransactionDateBetween( User currentUser, LocalDate paidPeriodStartDate, LocalDate paidPeriodEndDate);
 
+    @Query("""
+    SELECT COUNT(t) > 0 FROM Transaction t
+    WHERE t.user = :user
+      AND t.recipientSender = :recipientSender
+      AND t.amount = :amount
+      AND t.category = :category
+      AND t.type = :type
+      AND t.createdAt BETWEEN :startTime AND :endTime
+""")
     boolean existsDuplicateTransactionInTimeWindow(
             @Param("user") User user,
             @Param("recipientSender") String recipientSender,
