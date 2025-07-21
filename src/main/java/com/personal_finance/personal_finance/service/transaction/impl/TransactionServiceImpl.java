@@ -37,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -452,6 +453,16 @@ public class TransactionServiceImpl implements TransactionService {
                 .orElseGet(() -> categoryRepository.save(Category.builder()
                         .name("Pot")
                         .build()));
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime fiveSecondsAgo = now.minusSeconds(5);
+
+        boolean isDuplicate = transactionRepository.existsDuplicateTransactionInTimeWindow(
+                currentUser, potName, amount, potCategory, transactionType, fiveSecondsAgo, now);
+
+        if (isDuplicate) {
+            return;
+        }
 
         Transaction potTransaction = Transaction.builder()
                 .user(currentUser)

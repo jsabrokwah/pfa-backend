@@ -1,8 +1,10 @@
 package com.personal_finance.personal_finance.repository.transaction;
 
+import com.personal_finance.personal_finance.entity.Category;
 import com.personal_finance.personal_finance.entity.User;
 import com.personal_finance.personal_finance.entity.transaction.Transaction;
 import com.personal_finance.personal_finance.enums.transaction.TransactionType;
+import io.lettuce.core.dynamic.annotation.Param;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -10,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,4 +31,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     List<Transaction> findByUserAndIsRecurringTrueOrderByCreatedAtDesc(User currentUser, PageRequest pageRequest);
 
     List<Transaction> findByUserAndTransactionDateBetween( User currentUser, LocalDate paidPeriodStartDate, LocalDate paidPeriodEndDate);
+
+    boolean existsDuplicateTransactionInTimeWindow(
+            @Param("user") User user,
+            @Param("recipientSender") String recipientSender,
+            @Param("amount") BigDecimal amount,
+            @Param("category") Category category,
+            @Param("type") TransactionType type,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime
+    );
 }
