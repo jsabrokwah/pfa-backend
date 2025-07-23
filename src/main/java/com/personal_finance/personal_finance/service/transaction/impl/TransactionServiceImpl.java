@@ -115,77 +115,21 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     public TransactionResponse updateTransaction(Long transactionId, TransactionUpdateRequest updateRequest) {
         User currentUser = userAuthHelperService.getCurrentUser();
-        Transaction existingTransaction = transactionRepository.findByIdAndUser(transactionId, currentUser)
-                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+        Transaction existingTransaction = getTransactionForUser(transactionId, currentUser);
 
+        BigDecimal originalAmount = existingTransaction.getAmount();
+        TransactionType originalType = existingTransaction.getType();
 
+        updateTransactionFields(existingTransaction, updateRequest);
 
-        if (updateRequest.recipientSender() != null) {
-            existingTransaction.setRecipientSender(updateRequest.recipientSender());
-        }
+        handleImageUpdate(existingTransaction, updateRequest);
 
-        if (updateRequest.transactionType() != null) {
-            existingTransaction.setType(updateRequest.transactionType());
-        }
+        handleRecurringTransactionUpdate(existingTransaction, updateRequest);
 
-        if (updateRequest.categoryId() != null) {
-            Category newCategory = categoryRepository.findById(updateRequest.categoryId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + updateRequest.categoryId()));
-            existingTransaction.setCategory(newCategory);
-        }
-
-        if (updateRequest.amount() != null) {
-            existingTransaction.setAmount(updateRequest.amount());
-        }
-
-        if (updateRequest.transactionDate() != null) {
-            existingTransaction.setTransactionDate(updateRequest.transactionDate());
-        }
-
-
-        if (updateRequest.removeExistingImage() != null && updateRequest.removeExistingImage()) {
-            existingTransaction.setTransactionImage(null);
-        }
-
-        if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
-
-            try {
-                String newImageUrl = imageUpload.saveImage(updateRequest.transactionImageFile(), uploadDir);
-                existingTransaction.setTransactionImage(newImageUrl);
-            } catch (IOException e) {
-                throw new RuntimeException("Failed to store new transaction image: " + e.getMessage(), e);
-            }
-        }
-
-        if (updateRequest.isRecurring() != null) {
-            existingTransaction.setRecurring(updateRequest.isRecurring());
-        }
-
-        if (existingTransaction.isRecurring()) {
-            if (updateRequest.frequency() != null) {
-                existingTransaction.setFrequency(updateRequest.frequency());
-            }
-            if (updateRequest.endDate() != null) {
-                existingTransaction.setEndDate(updateRequest.endDate());
-            }
-        } else {
-            if (updateRequest.isRecurring() != null && !updateRequest.isRecurring()) {
-                existingTransaction.setFrequency(null);
-                existingTransaction.setEndDate(null);
-            }
-            if (updateRequest.frequency() != null) {
-                existingTransaction.setFrequency(null);
-            }
-            if (updateRequest.endDate() != null) {
-                existingTransaction.setEndDate(null);
-            }
-        }
-
-        BigDecimal newBalance = getNewBalance(existingTransaction.getType(), currentUser, updateRequest.amount() != null ? updateRequest.amount() : existingTransaction.getAmount());
+        updateUserBalanceForTransaction(currentUser, originalType, originalAmount,
+                existingTransaction.getType(), existingTransaction.getAmount());
 
         Transaction updatedTransaction = transactionRepository.save(existingTransaction);
-        currentUser.setCurrentBalance(newBalance);
-        userRepository.save(currentUser);
         return TransactionMapper.toResponse(updatedTransaction);
     }
 
@@ -524,5 +468,94 @@ public class TransactionServiceImpl implements TransactionService {
                 yield newBalance;
             }
         };
+    }
+
+    private Transaction getTransactionForUser(Long transactionId, User user) {
+        return transactionRepository.findByIdAndUser(transactionId, user)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found with ID: " + transactionId));
+    }
+
+    private void updateTransactionFields(Transaction transaction, TransactionUpdateRequest updateRequest) {
+        if (updateRequest.recipientSender() != null) {
+            transaction.setRecipientSender(updateRequest.recipientSender());
+        }
+
+        if (updateRequest.transactionType() != null) {
+            transaction.setType(updateRequest.transactionType());
+        }
+
+        if (updateRequest.categoryId() != null) {
+            Category newCategory = getCategory(updateRequest.categoryId());
+            transaction.setCategory(newCategory);
+        }
+
+        if (updateRequest.amount() != null) {
+            transaction.setAmount(updateRequest.amount());
+        }
+
+        if (updateRequest.transactionDate() != null) {
+            transaction.setTransactionDate(updateRequest.transactionDate());
+        }
+
+        if (updateRequest.isRecurring() != null) {
+            transaction.setRecurring(updateRequest.isRecurring());
+        }
+    }
+
+    private void handleImageUpdate(Transaction transaction, TransactionUpdateRequest updateRequest) {
+        if (Boolean.TRUE.equals(updateRequest.removeExistingImage())) {
+            transaction.setTransactionImage(null);
+        }
+
+        if (updateRequest.transactionImageFile() != null && !updateRequest.transactionImageFile().isEmpty()) {
+            String newImageUrl = processImageUpload(updateRequest.transactionImageFile());
+            transaction.setTransactionImage(newImageUrl);
+        }
+    }
+
+    private void handleRecurringTransactionUpdate(Transaction transaction, TransactionUpdateRequest updateRequest) {
+        if (transaction.isRecurring()) {
+            if (updateRequest.frequency() != null) {
+                transaction.setFrequency(updateRequest.frequency());
+            }
+            if (updateRequest.endDate() != null) {
+                transaction.setEndDate(updateRequest.endDate());
+            }
+        } else {
+            transaction.setFrequency(null);
+            transaction.setEndDate(null);
+        }
+    }
+
+    private void updateUserBalanceForTransaction(User user, TransactionType originalType, BigDecimal originalAmount,
+                                                 TransactionType newType, BigDecimal newAmount) {
+        BigDecimal currentBalance = user.getCurrentBalance();
+
+        BigDecimal balanceAfterReversal = reverseTransactionBalance(currentBalance, originalType, originalAmount);
+
+        BigDecimal finalBalance = applyTransactionBalance(balanceAfterReversal, newType, newAmount);
+
+        user.setCurrentBalance(finalBalance);
+        userRepository.save(user);
+    }
+
+    private BigDecimal reverseTransactionBalance(BigDecimal currentBalance, TransactionType originalType, BigDecimal originalAmount) {
+        return switch (originalType) {
+            case INCOME -> currentBalance.subtract(originalAmount);
+            case EXPENSE -> currentBalance.add(originalAmount);
+        };
+    }
+
+    private BigDecimal applyTransactionBalance(BigDecimal currentBalance, TransactionType transactionType, BigDecimal amount) {
+        BigDecimal newBalance = switch (transactionType) {
+            case INCOME -> currentBalance.add(amount);
+            case EXPENSE -> currentBalance.subtract(amount);
+        };
+
+        if (newBalance.compareTo(BigDecimal.ZERO) < 0) {
+            throw new InsufficientFundsException("Insufficient balance. New balance cannot be negative.");
+        }
+
+        return newBalance;
     }
 }
