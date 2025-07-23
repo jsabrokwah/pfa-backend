@@ -458,10 +458,10 @@ public class TransactionServiceImpl implements TransactionService {
                         .build()));
 
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime fiveSecondsAgo = now.minusSeconds(5);
+        LocalDateTime twentySecondsAgo = now.minusSeconds(20);
 
         boolean isDuplicate = transactionRepository.existsDuplicateTransactionInTimeWindow(
-                currentUser, potName, amount, potCategory, transactionType, fiveSecondsAgo, now);
+                currentUser, potName, amount, potCategory, transactionType, twentySecondsAgo, now);
 
         if (isDuplicate) {
             return;
