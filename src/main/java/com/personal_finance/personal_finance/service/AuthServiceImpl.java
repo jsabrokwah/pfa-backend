@@ -34,7 +34,7 @@ import java.util.UUID;
 
 @Slf4j
 @Service
-public class AuthServiceImpl implements AuthService{
+public class AuthServiceImpl implements AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
@@ -117,7 +117,7 @@ public class AuthServiceImpl implements AuthService{
         String accessToken = jwtUtils.generateAccessToken(savedAdmin.getEmail());
         String refreshTokenString = jwtUtils.generateRefreshToken(savedAdmin.getEmail());
 
-        return new AuthResponse(savedAdmin.getId(), accessToken, refreshTokenString,savedAdmin.getEmail());
+        return new AuthResponse(savedAdmin.getId(), accessToken, refreshTokenString, savedAdmin.getEmail());
     }
 
     @Transactional
@@ -160,20 +160,14 @@ public class AuthServiceImpl implements AuthService{
 
     @Transactional
     public void logoutUser(String token, String refreshTokenValue) {
-        if (refreshTokenValue != null && !refreshTokenValue.isEmpty()) {
-            refreshTokenRepository.findByToken(refreshTokenValue).ifPresent(refreshToken -> {
-                refreshToken.setRevoked(true);
-                refreshTokenRepository.save(refreshToken);
-                log.info("Refresh token revoked for user: {}", refreshToken.getUser().getEmail());
-            });
-        }
+        refreshTokenRepository.findByToken(refreshTokenValue).ifPresent(refreshToken -> {
+            refreshToken.setRevoked(true);
+            refreshTokenRepository.save(refreshToken);
+            log.info("Refresh token revoked for user: {}", refreshToken.getUser().getEmail());
+        });
 
-        if (token != null && !token.isEmpty()) {
-            jwtUtils.blacklistToken(token);
-            log.info("User logout initiated. Token blacklisted: {}", token);
-        } else {
-            log.warn("Logout initiated without a token provided in the Authorization header.");
-        }
+
+        jwtUtils.blacklistToken(token);
         log.info("User logout initiated. Refresh token (if provided) was revoked.");
     }
 
