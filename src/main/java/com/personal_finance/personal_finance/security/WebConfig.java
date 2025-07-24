@@ -19,12 +19,12 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**") // More specific than "/**"
+        registry.addMapping("/api/**")
                 .allowedOrigins(
                         appBaseUrl,
                         backendUrl,
                         frontendUrl,
-                        "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com", // No trailing slash!
+                        "http://pfa-dev-alb-1946659562.eu-west-1.elb.amazonaws.com",
                         "http://localhost:4200",
                         "http://localhost:3000",
                         "https://staging.d35k5dtnsdl17e.amplifyapp.com" ,
@@ -34,6 +34,6 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type", "X-Requested-With")
                 .allowCredentials(true)
-                .maxAge(3600); // Cache CORS preflight for 1 hour
+                .maxAge(3600);
     }
 }
