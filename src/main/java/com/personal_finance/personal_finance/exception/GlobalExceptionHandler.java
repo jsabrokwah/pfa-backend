@@ -258,6 +258,43 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
+    @ExceptionHandler(ImageUploadException.class)
+    public ResponseEntity<ErrorResponse> handleImageUploadException(
+            ImageUploadException ex, HttpServletRequest request) {
+
+        logger.error("Image upload failed: {}", ex.getMessage(), ex);
+
+        ErrorResponse errorResponse = createErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Failed to upload image. Please try again or contact support if the problem persists.",
+                request);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+    }
+
+    @ExceptionHandler(DataIntegrityException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityException(
+            DataIntegrityException ex, HttpServletRequest request) {
+
+        logger.error("Data integrity error: {}", ex.getMessage(), ex);
+
+        ErrorResponse errorResponse = createErrorResponse(
+                HttpStatus.CONFLICT,
+                "Data integrity violation. Please check your request and try again.",
+                request);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+    }
+
+    @ExceptionHandler(BudgetExceededException.class)
+    public ResponseEntity<ErrorResponse> handleBudgetExceededException(
+            BudgetExceededException ex, HttpServletRequest request) {
+
+        logger.warn("Budget exceeded: {}", ex.getMessage());
+
+        ErrorResponse errorResponse = createErrorResponse(
+                HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(
             Exception ex, HttpServletRequest request) {
@@ -272,5 +309,15 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+    }
+
+    private ErrorResponse createErrorResponse(HttpStatus status, String message, HttpServletRequest request) {
+        return new ErrorResponse(
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                LocalDateTime.now(),
+                request.getRequestURI()
+        );
     }
 }
